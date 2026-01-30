@@ -41,3 +41,60 @@ CREATE TABLE IF NOT EXISTS whitelisted_emails (
 );
 
 CREATE INDEX IF NOT EXISTS idx_whitelisted_emails_email ON whitelisted_emails (email);
+
+CREATE TABLE IF NOT EXISTS dsip_trackers (
+    tracker_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id),
+
+    stock_symbol VARCHAR(20) NOT NULL,
+
+    conviction_period_years SMALLINT NOT NULL,
+    total_capital_planned INTEGER NOT NULL,
+
+    partition_execution_target SMALLINT NOT NULL,
+    deployment_style SMALLINT NOT NULL,
+    base_conviction_score SMALLINT NOT NULL,
+
+    initial_invested_amount INTEGER NOT NULL,
+    initial_shares_held INTEGER NOT NULL,
+
+    status SMALLINT NOT NULL,
+
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    current_partition_index SMALLINT
+);
+
+CREATE INDEX IF NOT EXISTS idx_trackers_user ON dsip_trackers(user_id);
+CREATE INDEX IF NOT EXISTS idx_trackers_user_status ON dsip_trackers(user_id, status);
+
+CREATE TABLE IF NOT EXISTS dsip_partitions (
+    partition_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tracker_id UUID NOT NULL REFERENCES dsip_trackers(tracker_id),
+
+    partition_index SMALLINT NOT NULL,
+
+    partition_length INT,
+
+    partition_start_date DATE NOT NULL,
+
+    partition_execution_target SMALLINT NOT NULL,
+    partition_capital_allocated INTEGER NOT NULL,
+
+    successful_executions_completed SMALLINT NOT NULL,
+    capital_deployed_so_far INTEGER NOT NULL,
+
+    active_conviction_score SMALLINT NOT NULL,
+
+    status SMALLINT NOT NULL,
+
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+
+    partition_end_date DATE
+);
+
+CREATE INDEX IF NOT EXISTS idx_partitions_tracker ON dsip_partitions(tracker_id);
+CREATE INDEX IF NOT EXISTS idx_partitions_tracker_status ON dsip_partitions(tracker_id, status);
+CREATE INDEX IF NOT EXISTS idx_partitions_tracker_index ON dsip_partitions(tracker_id, partition_index);
