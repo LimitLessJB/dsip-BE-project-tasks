@@ -6,7 +6,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -34,36 +34,37 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf
-                        .ignoringRequestMatchers("/api/**", "/logout"))
+                        .ignoringRequestMatchers("/api/**", "/logout")
+                )
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
                         .requestMatchers("/", "/error", "/health").permitAll()
                         .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         // Admin endpoints require authentication (additional checks in controller)
                         .requestMatchers("/api/admin/**").authenticated()
-                        // Public status check
-                        .requestMatchers("/api/auth/status").permitAll()
                         // All other API endpoints require authentication
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll())
+                        .anyRequest().authenticated()
+                )
                 .oauth2Login(oauth2 -> oauth2
                         .successHandler(oAuth2AuthenticationSuccessHandler)
-                        .failureHandler(oAuth2AuthenticationFailureHandler))
+                        .failureHandler(oAuth2AuthenticationFailureHandler)
+                )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessHandler(logoutSuccessHandler())
                         .invalidateHttpSession(true)
                         .deleteCookies("DSIP_SESSION")
                         .clearAuthentication(true)
-                        .permitAll())
+                        .permitAll()
+                )
                 .exceptionHandling(exceptions -> exceptions
                         // Return 401 for API endpoints instead of redirecting to login
                         .authenticationEntryPoint((request, response, authException) -> {
                             if (request.getRequestURI().startsWith("/api/")) {
                                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                                 response.setContentType("application/json");
-                                response.getWriter().write(
-                                        "{\"error\": \"Unauthorized\", \"message\": \"Authentication required\"}");
+                                response.getWriter().write("{\"error\": \"Unauthorized\", \"message\": \"Authentication required\"}");
                             } else {
                                 response.sendRedirect("/oauth2/authorization/google");
                             }
@@ -72,7 +73,8 @@ public class SecurityConfig {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json");
                             response.getWriter().write("{\"error\": \"Forbidden\", \"message\": \"Access denied\"}");
-                        }));
+                        })
+                );
 
         return http.build();
     }
