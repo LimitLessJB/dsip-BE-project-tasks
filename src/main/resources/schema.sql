@@ -65,9 +65,8 @@ CREATE TABLE IF NOT EXISTS dsip_trackers (
     CONSTRAINT uq_tracker_user_stock UNIQUE (user_id, stock_symbol)
 );
 
-CREATE INDEX IF NOT EXISTS idx_trackers_user ON dsip_trackers (user_id);
-
-CREATE INDEX IF NOT EXISTS idx_trackers_user_status ON dsip_trackers (user_id, status);
+-- Covers: WHERE user_id = ? ORDER BY created_at DESC (getAllTrackers)
+CREATE INDEX IF NOT EXISTS idx_trackers_user_created ON dsip_trackers (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS dsip_partitions (
     partition_id SERIAL PRIMARY KEY,
@@ -87,10 +86,10 @@ CREATE TABLE IF NOT EXISTS dsip_partitions (
     partition_end_date DATE
 );
 
-CREATE INDEX IF NOT EXISTS idx_partitions_tracker ON dsip_partitions (tracker_id);
-
+-- Covers: WHERE tracker_id = ? AND status = 1 (findActivePartitionByTrackerId)
 CREATE INDEX IF NOT EXISTS idx_partitions_tracker_status ON dsip_partitions (tracker_id, status);
 
+-- Covers: WHERE tracker_id = ? ORDER BY partition_index (findPartitionsByTrackerId)
 CREATE INDEX IF NOT EXISTS idx_partitions_tracker_index ON dsip_partitions (tracker_id, partition_index);
 
 CREATE TABLE IF NOT EXISTS dsip_executions (
@@ -106,8 +105,11 @@ CREATE TABLE IF NOT EXISTS dsip_executions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_exec_tracker ON dsip_executions (tracker_id);
-
+-- For foreign key constraint and partition-based lookups
 CREATE INDEX IF NOT EXISTS idx_exec_partition ON dsip_executions (partition_id);
 
-CREATE INDEX IF NOT EXISTS idx_exec_tracker_date ON dsip_executions (tracker_id, execution_date);
+-- Covers: WHERE tracker_id = ? ORDER BY execution_date DESC LIMIT ? (getRecentExecutions)
+CREATE INDEX IF NOT EXISTS idx_exec_tracker_date ON dsip_executions (
+    tracker_id,
+    execution_date DESC
+);
