@@ -46,9 +46,7 @@ public class DsipTrackerService {
                                 .build();
 
                 if (dsipTrackerMapper.existsByUserIdAndStockSymbol(userId, dto.getStockSymbol())) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.CONFLICT,
-                                        "A tracker for this stock symbol already exists");
+                        throw new com.dsip.backend.exception.DuplicateTrackerException(dto.getStockSymbol());
                 }
 
                 dsipTrackerMapper.insertTracker(tracker);
@@ -80,12 +78,10 @@ public class DsipTrackerService {
 
         public Map<String, Object> getTrackerDetails(Integer trackerId, UUID userId) {
                 DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                                .orElseThrow(() -> new RuntimeException("Tracker not found"));
+                                .orElseThrow(() -> new com.dsip.backend.exception.TrackerNotFoundException(trackerId));
 
                 if (!tracker.getUserId().equals(userId)) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
-                                        "Unauthorized access to tracker");
+                        throw new com.dsip.backend.exception.UnauthorizedTrackerAccessException(trackerId, userId);
                 }
 
                 List<DsipPartition> partitions = dsipTrackerMapper.findPartitionsByTrackerId(trackerId);
@@ -96,16 +92,31 @@ public class DsipTrackerService {
                 return response;
         }
 
+        public com.dsip.backend.dto.TrackerDetailsDto getTrackerDetailsDto(Integer trackerId, UUID userId) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new com.dsip.backend.exception.TrackerNotFoundException(trackerId));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new com.dsip.backend.exception.UnauthorizedTrackerAccessException(trackerId, userId);
+                }
+
+                List<DsipPartition> partitions = dsipTrackerMapper.findPartitionsByTrackerId(trackerId);
+
+                return com.dsip.backend.dto.TrackerDetailsDto.builder()
+                                .tracker(com.dsip.backend.dto.DsipTrackerDto.fromEntity(tracker))
+                                .partitions(partitions.stream()
+                                                .map(com.dsip.backend.dto.DsipPartitionDto::fromEntity)
+                                                .toList())
+                                .build();
+        }
+
         @Transactional
         public void updateTracker(Integer trackerId, UUID userId, DsipTrackerUpdateDto dto) {
                 DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+                                .orElseThrow(() -> new com.dsip.backend.exception.TrackerNotFoundException(trackerId));
 
                 if (!tracker.getUserId().equals(userId)) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
-                                        "Unauthorized access to tracker");
+                        throw new com.dsip.backend.exception.UnauthorizedTrackerAccessException(trackerId, userId);
                 }
 
                 DsipPartition activePartition = dsipTrackerMapper.findActivePartitionByTrackerId(trackerId)
@@ -137,20 +148,16 @@ public class DsipTrackerService {
                         com.dsip.backend.dto.DsipExecutionRequestDto dto) {
                 // 1. Validate Tracker Ownership
                 DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+                                .orElseThrow(() -> new com.dsip.backend.exception.TrackerNotFoundException(trackerId));
 
                 if (!tracker.getUserId().equals(userId)) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
-                                        "Unauthorized access to tracker");
+                        throw new com.dsip.backend.exception.UnauthorizedTrackerAccessException(trackerId, userId);
                 }
 
                 // 2. Find Active Partition
                 DsipPartition activePartition = dsipTrackerMapper.findActivePartitionByTrackerId(trackerId)
-                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                                                org.springframework.http.HttpStatus.CONFLICT,
-                                                "No active partition found for this tracker"));
+                                .orElseThrow(() -> new com.dsip.backend.exception.PartitionNotFoundException(
+                                                trackerId));
 
                 // 3. Insert Execution
                 // TODO, figure out values of other attributes.
@@ -184,10 +191,7 @@ public class DsipTrackerService {
                                 dto.getExecutedAmount(),
                                 newStatus,
                                 endDate,
-                                0, // Placeholder for activeConvictionScore
-                                0, // Placeholder for totalLockinPercentageCount
-                                0 // Placeholder for consistentGrowthCount
-                );
+                                activePartition.getActiveConvictionScore(), 0, 0);
 
                 if (isComplete) {
                         // TODO: how much partitions are we allowed to create,
@@ -224,13 +228,10 @@ public class DsipTrackerService {
         public List<com.dsip.backend.dto.DsipExecutionDto> getRecentExecutions(Integer trackerId, UUID userId,
                         Integer limit) {
                 DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+                                .orElseThrow(() -> new com.dsip.backend.exception.TrackerNotFoundException(trackerId));
 
                 if (!tracker.getUserId().equals(userId)) {
-                        throw new org.springframework.web.server.ResponseStatusException(
-                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
-                                        "Unauthorized access to tracker");
+                        throw new com.dsip.backend.exception.UnauthorizedTrackerAccessException(trackerId, userId);
                 }
 
                 List<com.dsip.backend.entity.DsipExecution> executions = dsipTrackerMapper.findExecutionsByTrackerId(

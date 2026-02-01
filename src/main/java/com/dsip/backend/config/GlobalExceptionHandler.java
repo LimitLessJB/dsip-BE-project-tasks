@@ -109,6 +109,66 @@ public class GlobalExceptionHandler {
                 "timestamp", Instant.now().toString()));
     }
 
+    @ExceptionHandler(com.dsip.backend.exception.TrackerNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleTrackerNotFoundException(
+            com.dsip.backend.exception.TrackerNotFoundException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "error", "Tracker not found",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(com.dsip.backend.exception.PartitionNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handlePartitionNotFoundException(
+            com.dsip.backend.exception.PartitionNotFoundException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "error", "Partition not found",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(com.dsip.backend.exception.UnauthorizedTrackerAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleUnauthorizedTrackerAccess(
+            com.dsip.backend.exception.UnauthorizedTrackerAccessException ex) {
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "error", "Forbidden",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(com.dsip.backend.exception.DuplicateTrackerException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateTrackerException(
+            com.dsip.backend.exception.DuplicateTrackerException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", "Duplicate tracker",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(com.dsip.backend.exception.InvalidExecutionException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidExecutionException(
+            com.dsip.backend.exception.InvalidExecutionException ex) {
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "Invalid execution",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(com.dsip.backend.exception.PartitionAlreadyCompletedException.class)
+    public ResponseEntity<Map<String, Object>> handlePartitionAlreadyCompletedException(
+            com.dsip.backend.exception.PartitionAlreadyCompletedException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", "Partition already completed",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
         log.error("Unhandled exception", ex);

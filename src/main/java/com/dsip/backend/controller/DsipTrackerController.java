@@ -1,10 +1,8 @@
 package com.dsip.backend.controller;
 
 import com.dsip.backend.auth.CurrentUser;
-import com.dsip.backend.dto.DsipPartitionDto;
 import com.dsip.backend.dto.DsipTrackerDto;
 import com.dsip.backend.dto.DsipTrackerUpdateDto;
-import com.dsip.backend.entity.DsipPartition;
 import com.dsip.backend.entity.DsipTracker;
 import com.dsip.backend.entity.User;
 import com.dsip.backend.service.DsipTrackerService;
@@ -47,24 +45,12 @@ public class DsipTrackerController {
     }
 
     @GetMapping("/{trackerId}")
-    public ResponseEntity<Map<String, Object>> getTrackerDetails(
+    public ResponseEntity<com.dsip.backend.dto.TrackerDetailsDto> getTrackerDetails(
             @CurrentUser User user,
             @PathVariable Integer trackerId) {
 
-        Map<String, Object> details = dsipTrackerService.getTrackerDetails(trackerId, user.getId());
-
-        if (details.containsKey("tracker") && details.get("tracker") instanceof DsipTracker tracker) {
-            details.put("tracker", DsipTrackerDto.fromEntity(tracker));
-        }
-
-        if (details.containsKey("partitions") && details.get("partitions") instanceof List<?> list) {
-            @SuppressWarnings("unchecked")
-            List<DsipPartitionDto> partitionDtos = ((List<DsipPartition>) list).stream()
-                    .map(DsipPartitionDto::fromEntity)
-                    .toList();
-            details.put("partitions", partitionDtos);
-        }
-
+        com.dsip.backend.dto.TrackerDetailsDto details = dsipTrackerService.getTrackerDetailsDto(
+                trackerId, user.getId());
         return ResponseEntity.ok(details);
     }
 

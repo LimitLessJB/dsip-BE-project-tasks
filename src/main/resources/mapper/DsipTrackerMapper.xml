@@ -58,7 +58,13 @@
     </insert>
 
     <select id="findTrackerById" resultMap="DsipTrackerResultMap">
-        SELECT * FROM dsip_trackers WHERE tracker_id = #{trackerId}
+        SELECT 
+            tracker_id, user_id, stock_symbol, conviction_period_years,
+            total_capital_planned, partition_days, deployment_style,
+            base_conviction_score, initial_invested_amount, initial_shares_held,
+            status, current_partition_index, created_at, updated_at
+        FROM dsip_trackers 
+        WHERE tracker_id = #{trackerId}
     </select>
 
     <select id="findAllTrackersByUserId" resultMap="DsipTrackerResultMap">
@@ -126,7 +132,16 @@
     </select>
 
     <select id="findActivePartitionByTrackerId" resultMap="DsipPartitionResultMap">
-        SELECT * FROM dsip_partitions WHERE tracker_id = #{trackerId} AND status = 1 LIMIT 1
+        SELECT 
+            partition_id, tracker_id, partition_index, partition_start_date,
+            partition_days, partition_capital_allocated, successful_executions_completed,
+            capital_deployed_so_far, active_conviction_score, total_lockin_percentage_count,
+            consistent_growth_count, status, partition_end_date, created_at, updated_at
+        FROM dsip_partitions 
+        WHERE tracker_id = #{trackerId} 
+          AND status = 1 /* PartitionStatus.ACTIVE */
+        ORDER BY partition_index DESC
+        LIMIT 1
     </select>
 
     <!-- Execution Result Map -->
