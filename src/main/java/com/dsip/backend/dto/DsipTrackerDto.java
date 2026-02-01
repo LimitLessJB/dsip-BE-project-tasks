@@ -1,6 +1,5 @@
 package com.dsip.backend.dto;
 
-import com.dsip.backend.validation.ValidDsipTracker;
 import com.dsip.backend.validation.ValidEnum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
@@ -16,7 +15,6 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@ValidDsipTracker
 public class DsipTrackerDto {
 
     private Integer trackerId;
