@@ -25,7 +25,7 @@ public class DsipExecutionDto {
     private Integer partitionId;
 
     @JsonProperty("execution_date")
-    @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING, pattern = "yyyy-M-d")
     private LocalDate executionDate;
 
     @JsonProperty("lock_in_percentage")
