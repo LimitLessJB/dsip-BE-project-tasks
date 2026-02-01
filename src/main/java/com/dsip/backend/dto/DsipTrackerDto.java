@@ -24,7 +24,6 @@ public class DsipTrackerDto {
     private Integer status;
     @JsonProperty("current_partition_index")
     private Integer currentPartitionIndex;
-    private String message;
 
     @JsonProperty("initial_invested_amount")
     @Builder.Default
