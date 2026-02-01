@@ -1,4 +1,4 @@
-package com.dsip.backend.entity.enums;
+package com.dsip.backend.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

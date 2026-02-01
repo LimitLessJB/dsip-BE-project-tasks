@@ -1,7 +1,10 @@
 package com.dsip.backend.controller;
 
 import com.dsip.backend.auth.CurrentUser;
+import com.dsip.backend.dto.DsipPartitionDto;
 import com.dsip.backend.dto.DsipTrackerDto;
+import com.dsip.backend.dto.DsipTrackerUpdateDto;
+import com.dsip.backend.entity.DsipPartition;
 import com.dsip.backend.entity.DsipTracker;
 import com.dsip.backend.entity.User;
 import com.dsip.backend.service.DsipTrackerService;
@@ -13,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/dsip-trackers")
@@ -47,13 +49,20 @@ public class DsipTrackerController {
     @GetMapping("/{trackerId}")
     public ResponseEntity<Map<String, Object>> getTrackerDetails(
             @CurrentUser User user,
-            @PathVariable UUID trackerId) {
+            @PathVariable Integer trackerId) {
 
         Map<String, Object> details = dsipTrackerService.getTrackerDetails(trackerId, user.getId());
 
-        // Convert the tracker entity to a DTO for a consistent API response
         if (details.containsKey("tracker") && details.get("tracker") instanceof DsipTracker tracker) {
             details.put("tracker", DsipTrackerDto.fromEntity(tracker));
+        }
+
+        if (details.containsKey("partitions") && details.get("partitions") instanceof List<?> list) {
+            @SuppressWarnings("unchecked")
+            List<DsipPartitionDto> partitionDtos = ((List<DsipPartition>) list).stream()
+                    .map(DsipPartitionDto::fromEntity)
+                    .toList();
+            details.put("partitions", partitionDtos);
         }
 
         return ResponseEntity.ok(details);
@@ -62,21 +71,31 @@ public class DsipTrackerController {
     @PutMapping("/{trackerId}")
     public ResponseEntity<Map<String, String>> updateTracker(
             @CurrentUser User user,
-            @PathVariable UUID trackerId,
-            @Valid @RequestBody DsipTrackerDto request) {
+            @PathVariable Integer trackerId,
+            @Valid @RequestBody DsipTrackerUpdateDto request) {
 
         dsipTrackerService.updateTracker(trackerId, user.getId(), request);
         return ResponseEntity.ok(Map.of("status", "UPDATED"));
     }
 
-    @PatchMapping("/{trackerId}/toggleStatus")
-    public ResponseEntity<Map<String, Object>> toggleStatus(
+    @PostMapping("/{trackerId}/execute")
+    public ResponseEntity<Map<String, Object>> executeTracker(
             @CurrentUser User user,
-            @PathVariable UUID trackerId) {
+            @PathVariable Integer trackerId,
+            @Valid @RequestBody com.dsip.backend.dto.DsipExecutionRequestDto request) {
 
-        Integer newStatus = dsipTrackerService.toggleTrackerStatus(trackerId, user.getId());
-        return ResponseEntity.ok(Map.of(
-                "status", "UPDATED",
-                "new_status", newStatus));
+        Map<String, Object> result = dsipTrackerService.recordExecution(trackerId, user.getId(), request);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/{trackerId}/executions")
+    public ResponseEntity<List<com.dsip.backend.dto.DsipExecutionDto>> getTrackerExecutions(
+            @CurrentUser User user,
+            @PathVariable Integer trackerId,
+            @RequestParam(defaultValue = "6") Integer limit) {
+
+        List<com.dsip.backend.dto.DsipExecutionDto> executions = dsipTrackerService.getRecentExecutions(trackerId,
+                user.getId(), limit);
+        return ResponseEntity.ok(executions);
     }
 }

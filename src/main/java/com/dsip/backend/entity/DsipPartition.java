@@ -5,23 +5,23 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.UUID;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class DsipPartition {
-    private UUID partitionId;
-    private UUID trackerId;
+    private Integer partitionId;
+    private Integer trackerId;
 
     private Integer partitionIndex;
 
     private LocalDate partitionStartDate;
 
-    private Integer partitionExecutionTarget;
+    private Integer partitionDays;
     private Integer partitionCapitalAllocated;
 
     private Integer successfulExecutionsCompleted;
@@ -29,9 +29,11 @@ public class DsipPartition {
 
     private Integer activeConvictionScore;
 
+    private BigDecimal totalLockinPercentageCount;
+    private Integer consistentGrowthCount;
+
     private Integer status;
 
-    private Integer partitionLength;
     private LocalDate partitionEndDate;
 
     private Instant createdAt;

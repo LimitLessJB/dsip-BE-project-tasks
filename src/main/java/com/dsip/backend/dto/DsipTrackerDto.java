@@ -1,6 +1,7 @@
 package com.dsip.backend.dto;
 
 import com.dsip.backend.validation.ValidDsipTracker;
+import com.dsip.backend.validation.ValidEnum;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -11,8 +12,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.UUID;
-
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,21 +19,24 @@ import java.util.UUID;
 @ValidDsipTracker
 public class DsipTrackerDto {
 
-    private UUID trackerId;
+    private Integer trackerId;
+    private java.util.UUID userId;
     @NotBlank(message = "Stock symbol is required")
     private String stockSymbol;
     private Integer status;
+    @JsonProperty("current_partition_index")
+    private Integer currentPartitionIndex;
     private String message;
 
     @JsonProperty("initial_invested_amount")
-    @NotNull(message = "Initial invested amount is required")
+    @Builder.Default
     @Min(value = 0, message = "Initial invested amount cannot be negative")
-    private Integer initialInvestedAmount;
+    private Integer initialInvestedAmount = 0;
 
     @JsonProperty("initial_shares_held")
-    @NotNull(message = "Initial shares held is required")
+    @Builder.Default
     @Min(value = 0, message = "Initial shares held cannot be negative")
-    private Integer initialSharesHeld;
+    private Integer initialSharesHeld = 0;
 
     @JsonProperty("conviction_period_years")
     @NotNull(message = "Conviction period years is required")
@@ -46,15 +48,14 @@ public class DsipTrackerDto {
     @Min(value = 1, message = "Total capital planned must be at least 1")
     private Integer totalCapitalPlanned;
 
-    @JsonProperty("partition_execution_target")
-    @NotNull(message = "Partition execution target is required")
-    @Min(value = 1, message = "Partition execution target must be at least 1")
-    private Integer partitionExecutionTarget;
+    @JsonProperty("partition_days")
+    @NotNull(message = "Partition days is required")
+    @Min(value = 1, message = "Partition days must be at least 1")
+    private Integer partitionDays;
 
     @JsonProperty("deployment_style")
     @NotNull(message = "Deployment style is required")
-    @Min(value = 1, message = "Invalid deployment style")
-    @Max(value = 3, message = "Invalid deployment style")
+    @ValidEnum(enumClass = com.dsip.backend.enums.DeploymentStyle.class, message = "Invalid deployment style")
     private Integer deploymentStyle;
 
     @JsonProperty("base_conviction_score")
@@ -69,15 +70,17 @@ public class DsipTrackerDto {
     public static DsipTrackerDto fromEntity(com.dsip.backend.entity.DsipTracker tracker) {
         return DsipTrackerDto.builder()
                 .trackerId(tracker.getTrackerId())
+                .userId(tracker.getUserId())
                 .stockSymbol(tracker.getStockSymbol())
                 .convictionPeriodYears(tracker.getConvictionPeriodYears())
                 .totalCapitalPlanned(tracker.getTotalCapitalPlanned())
-                .partitionExecutionTarget(tracker.getPartitionExecutionTarget())
+                .partitionDays(tracker.getPartitionDays())
                 .deploymentStyle(tracker.getDeploymentStyle())
                 .baseConvictionScore(tracker.getBaseConvictionScore())
                 .initialInvestedAmount(tracker.getInitialInvestedAmount())
                 .initialSharesHeld(tracker.getInitialSharesHeld())
                 .status(tracker.getStatus())
+                .currentPartitionIndex(tracker.getCurrentPartitionIndex())
                 .createdAt(tracker.getCreatedAt())
                 .updatedAt(tracker.getUpdatedAt())
                 .build();

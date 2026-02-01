@@ -1,4 +1,4 @@
-package com.dsip.backend.entity.enums;
+package com.dsip.backend.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +9,8 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum TrackerStatus {
     ACTIVE(1),
-    PAUSED(2);
+    PAUSED(2),
+    COMPLETED(3);
 
     private final int value;
 

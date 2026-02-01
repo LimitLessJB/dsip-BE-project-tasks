@@ -13,7 +13,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DsipTracker {
-    private UUID trackerId;
+    private Integer trackerId;
     private UUID userId;
 
     private String stockSymbol;
@@ -21,7 +21,7 @@ public class DsipTracker {
     private Integer convictionPeriodYears;
     private Integer totalCapitalPlanned;
 
-    private Integer partitionExecutionTarget;
+    private Integer partitionDays;
     private Integer deploymentStyle;
     private Integer baseConvictionScore;
 

@@ -2,10 +2,11 @@ package com.dsip.backend.service;
 
 import com.dsip.backend.mapper.DsipTrackerMapper;
 import com.dsip.backend.dto.DsipTrackerDto;
+import com.dsip.backend.dto.DsipTrackerUpdateDto;
 import com.dsip.backend.entity.DsipPartition;
 import com.dsip.backend.entity.DsipTracker;
-import com.dsip.backend.entity.enums.PartitionStatus;
-import com.dsip.backend.entity.enums.TrackerStatus;
+import com.dsip.backend.enums.PartitionStatus;
+import com.dsip.backend.enums.TrackerStatus;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,179 +24,221 @@ import java.util.UUID;
 @Slf4j
 public class DsipTrackerService {
 
-    private final DsipTrackerMapper dsipTrackerMapper;
+        private final DsipTrackerMapper dsipTrackerMapper;
 
-    @Transactional
-    public DsipTracker createTracker(UUID userId, DsipTrackerDto dto) {
+        @Transactional
+        public DsipTracker createTracker(UUID userId, DsipTrackerDto dto) {
 
-        // 1. Create Tracker Entity
-        UUID trackerId = UUID.randomUUID();
-        DsipTracker tracker = DsipTracker.builder()
-                .trackerId(trackerId)
-                .userId(userId)
-                .stockSymbol(dto.getStockSymbol())
-                .convictionPeriodYears(dto.getConvictionPeriodYears())
-                .totalCapitalPlanned(dto.getTotalCapitalPlanned())
-                .partitionExecutionTarget(dto.getPartitionExecutionTarget())
-                .deploymentStyle(dto.getDeploymentStyle())
-                .baseConvictionScore(dto.getBaseConvictionScore())
-                .initialInvestedAmount(dto.getInitialInvestedAmount())
-                .initialSharesHeld(dto.getInitialSharesHeld())
-                .status(TrackerStatus.ACTIVE.getValue())
-                .currentPartitionIndex(1)
-                .createdAt(java.time.Instant.now())
-                .updatedAt(java.time.Instant.now())
-                .build();
+                DsipTracker tracker = DsipTracker.builder()
+                                .userId(userId)
+                                .stockSymbol(dto.getStockSymbol())
+                                .convictionPeriodYears(dto.getConvictionPeriodYears())
+                                .totalCapitalPlanned(dto.getTotalCapitalPlanned())
+                                .partitionDays(dto.getPartitionDays())
+                                .deploymentStyle(dto.getDeploymentStyle())
+                                .baseConvictionScore(dto.getBaseConvictionScore())
+                                .initialInvestedAmount(dto.getInitialInvestedAmount())
+                                .initialSharesHeld(dto.getInitialSharesHeld())
+                                .status(TrackerStatus.ACTIVE.getValue())
+                                .currentPartitionIndex(1)
+                                .createdAt(java.time.Instant.now())
+                                .updatedAt(java.time.Instant.now())
+                                .build();
 
-        dsipTrackerMapper.insertTracker(tracker);
+                if (dsipTrackerMapper.existsByUserIdAndStockSymbol(userId, dto.getStockSymbol())) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.CONFLICT,
+                                        "A tracker for this stock symbol already exists");
+                }
 
-        // 2. Create Initial Partition
-        // Logic: Capital allocated = (Total Planned / Exec Target) * (some factor?)
-        // For simplicity based on prompt: "initializes the first partition"
-        // We will assume 1 partition represents 1 unit of execution for now, OR simply
-        // allocate a chunk of capital.
-        // Spec says: "partition_execution_target" comes from request.
-        // Let's assume Partition Capital = Total Capital / (Total Executions /
-        // Partition Target)?
-        // Wait, spec doesn't give a formula. Let's infer:
-        // "partition_execution_target" = 60.
-        // Let's assume this refers to "days" or "executions" in a partition.
-        // For the CREATE API, we just need to insert the row.
-        // We will initialize capital_allocated as 0 for now or derivation.
-        // Actually, let's treat "Total Capital" as the pool.
-        // Let's set partition_capital_allocated = total_capital_planned /
-        // (execution_target * something) ?
-        // To be safe and simple: Let's set it to 0 or equal to total/something.
-        // Given spec is vague on math, I'll set it to TotalCapital for now (single
-        // bucket) or 0.
-        // Let's set it to be purely based on the input for now.
+                dsipTrackerMapper.insertTracker(tracker);
 
-        // Re-reading specific request: "Initializes the first partition".
-        // Let's just create it with defaults.
+                LocalDate startDate = LocalDate.now();
 
-        int partitionLength = dto.getPartitionExecutionTarget(); // Assuming 1 execution = 1 unit of time (e.g. days)
-        LocalDate startDate = LocalDate.now();
+                DsipPartition partition = DsipPartition.builder()
+                                .trackerId(tracker.getTrackerId())
+                                .partitionIndex(1)
+                                .partitionStartDate(startDate)
+                                .partitionDays(dto.getPartitionDays())
+                                .partitionCapitalAllocated(dto.getTotalCapitalPlanned())
+                                .successfulExecutionsCompleted(0)
+                                .capitalDeployedSoFar(0)
+                                .activeConvictionScore(dto.getBaseConvictionScore())
+                                .status(PartitionStatus.ACTIVE.getValue())
+                                .createdAt(java.time.Instant.now())
+                                .updatedAt(java.time.Instant.now())
+                                .build();
 
-        DsipPartition partition = DsipPartition.builder()
-                .partitionId(UUID.randomUUID())
-                .trackerId(trackerId)
-                .partitionIndex(1)
-                .partitionStartDate(startDate)
-                .partitionLength(partitionLength)
-                .partitionEndDate(startDate.plusDays(partitionLength))
-                .partitionExecutionTarget(dto.getPartitionExecutionTarget())
-                .partitionCapitalAllocated(dto.getTotalCapitalPlanned()) // Allocate all for now? Or 0? Let's say Total
-                                                                         // for now.
-                .successfulExecutionsCompleted(0)
-                .capitalDeployedSoFar(0)
-                .activeConvictionScore(dto.getBaseConvictionScore())
-                .status(PartitionStatus.ACTIVE.getValue())
-                .createdAt(java.time.Instant.now())
-                .updatedAt(java.time.Instant.now())
-                .build();
+                dsipTrackerMapper.insertPartition(partition);
 
-        dsipTrackerMapper.insertPartition(partition);
-
-        return tracker;
-    }
-
-    public List<DsipTracker> getAllTrackers(UUID userId) {
-        return dsipTrackerMapper.findAllTrackersByUserId(userId);
-    }
-
-    public Map<String, Object> getTrackerDetails(UUID trackerId, UUID userId) {
-        DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                .orElseThrow(() -> new RuntimeException("Tracker not found"));
-
-        if (!tracker.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized access to tracker");
+                return tracker;
         }
 
-        List<DsipPartition> partitions = dsipTrackerMapper.findPartitionsByTrackerId(trackerId);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("tracker", tracker);
-        response.put("partitions", partitions);
-        return response;
-    }
-
-    @Transactional
-    public void updateTracker(UUID trackerId, UUID userId, DsipTrackerDto dto) {
-        DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                .orElseThrow(() -> new RuntimeException("Tracker not found"));
-
-        if (!tracker.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized access to tracker");
+        public List<DsipTracker> getAllTrackers(UUID userId) {
+                return dsipTrackerMapper.findAllTrackersByUserId(userId, null);
         }
 
-        // Validate rules: If executions exist, cannot change symbols etc.
-        // We don't have an execution table yet, but we can check the partition
-        // "executions_completed".
-        // For now, let's check the active partition.
-        DsipPartition activePartition = dsipTrackerMapper.findActivePartitionByTrackerId(trackerId)
-                .orElse(null);
+        public Map<String, Object> getTrackerDetails(Integer trackerId, UUID userId) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new RuntimeException("Tracker not found"));
 
-        boolean hasExecutions = activePartition != null && activePartition.getSuccessfulExecutionsCompleted() > 0;
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                                        "Unauthorized access to tracker");
+                }
 
-        if (hasExecutions) {
-            // Block changes to critical fields if they are different
-            // Since DTO might not have them, we only check if they are provided and
-            // different?
-            // Spec says "Partial Updates Allowed".
-            // If sensitive fields are passed, we ignore them or throw error?
-            // "total capital, execution target, stock symbol cannot change"
-            // We will simply NOT update them in the entity regardless of DTO value if
-            // hasExecutions is true.
-        } else {
-            // Allow updating them if provided?
-            // The mapper update only updates style, score, status.
-            // If we need to update others, we need to expand the mapper or add logic here.
-            // The task says "Limited Edit".
-            // "base_conviction_score affects future partitions only"
-            // For now, we update the tracker's config.
+                List<DsipPartition> partitions = dsipTrackerMapper.findPartitionsByTrackerId(trackerId);
+
+                Map<String, Object> response = new HashMap<>();
+                response.put("tracker", tracker);
+                response.put("partitions", partitions);
+                return response;
         }
 
-        if (dto.getDeploymentStyle() != null) {
-            tracker.setDeploymentStyle(dto.getDeploymentStyle());
+        @Transactional
+        public void updateTracker(Integer trackerId, UUID userId, DsipTrackerUpdateDto dto) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                                        "Unauthorized access to tracker");
+                }
+
+                DsipPartition activePartition = dsipTrackerMapper.findActivePartitionByTrackerId(trackerId)
+                                .orElse(null);
+
+                boolean hasExecutions = activePartition != null
+                                && activePartition.getSuccessfulExecutionsCompleted() > 0;
+
+                // Block changes to critical fields if executions exist
+                if (hasExecutions) {
+                        // Logic to block updates to critical fields if needed
+                }
+
+                if (dto.getDeploymentStyle() != null) {
+                        tracker.setDeploymentStyle(dto.getDeploymentStyle());
+                }
+                if (dto.getBaseConvictionScore() != null) {
+                        tracker.setBaseConvictionScore(dto.getBaseConvictionScore());
+                }
+                if (dto.getStatus() != null) {
+                        tracker.setStatus(dto.getStatus());
+                }
+
+                dsipTrackerMapper.updateTracker(tracker);
         }
-        if (dto.getBaseConvictionScore() != null) {
-            tracker.setBaseConvictionScore(dto.getBaseConvictionScore());
+
+        @Transactional
+        public Map<String, Object> recordExecution(Integer trackerId, UUID userId,
+                        com.dsip.backend.dto.DsipExecutionRequestDto dto) {
+                // 1. Validate Tracker Ownership
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                                        "Unauthorized access to tracker");
+                }
+
+                // 2. Find Active Partition
+                DsipPartition activePartition = dsipTrackerMapper.findActivePartitionByTrackerId(trackerId)
+                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                                                org.springframework.http.HttpStatus.CONFLICT,
+                                                "No active partition found for this tracker"));
+
+                // 3. Insert Execution
+                // TODO, figure out values of other attributes.
+                com.dsip.backend.entity.DsipExecution execution = com.dsip.backend.entity.DsipExecution.builder()
+                                .trackerId(trackerId)
+                                .partitionId(activePartition.getPartitionId())
+                                .executionDate(dto.getExecutionDate())
+                                .lockInPercentage(dto.getLockInPercentage())
+                                .convictionOverride(dto.getConvictionOverride())
+                                .executedAmount(dto.getExecutedAmount())
+                                .executionPrice(dto.getExecutionPrice())
+                                .createdAt(java.time.Instant.now())
+                                .build();
+
+                dsipTrackerMapper.insertExecution(execution);
+
+                // 4. Update Partition Metrics (Atomic)
+                int currentExecutions = activePartition.getSuccessfulExecutionsCompleted() + 1;
+                int targetExecutions = activePartition.getPartitionDays();
+
+                boolean isComplete = currentExecutions >= targetExecutions;
+
+                // Optimize: Single update for metrics, status, and end date
+                int newStatus = isComplete ? com.dsip.backend.enums.PartitionStatus.COMPLETED.getValue()
+                                : activePartition.getStatus();
+                java.time.LocalDate endDate = isComplete ? dto.getExecutionDate() : null;
+
+                // TODO: figure out values of other attributes to update.
+                dsipTrackerMapper.updatePartitionMetrics(
+                                activePartition.getPartitionId(),
+                                dto.getExecutedAmount(),
+                                newStatus,
+                                endDate,
+                                0, // Placeholder for activeConvictionScore
+                                0, // Placeholder for totalLockinPercentageCount
+                                0 // Placeholder for consistentGrowthCount
+                );
+
+                if (isComplete) {
+                        // TODO: how much partitions are we allowed to create,
+                        // figure out max partitions and close the DSIP tracker here.
+
+                        // Create Next Partition (Infinite)
+                        DsipPartition nextPartition = DsipPartition.builder()
+                                        .trackerId(trackerId)
+                                        .partitionIndex(activePartition.getPartitionIndex() + 1)
+                                        // Next start date is next day after execution
+                                        .partitionStartDate(dto.getExecutionDate().plusDays(1))
+                                        .partitionDays(tracker.getPartitionDays())
+                                        .partitionCapitalAllocated(tracker.getTotalCapitalPlanned())
+                                        .successfulExecutionsCompleted(0)
+                                        .capitalDeployedSoFar(0)
+                                        .activeConvictionScore(tracker.getBaseConvictionScore())
+                                        .status(PartitionStatus.ACTIVE.getValue())
+                                        .createdAt(java.time.Instant.now())
+                                        .updatedAt(java.time.Instant.now())
+                                        .build();
+
+                        dsipTrackerMapper.insertPartition(nextPartition);
+
+                        // Increment tracker current partition index
+                        tracker.setCurrentPartitionIndex(nextPartition.getPartitionIndex());
+                        dsipTrackerMapper.updateTracker(tracker);
+                }
+
+                return Map.of(
+                                "status", "EXECUTED",
+                                "partition_completed", isComplete);
         }
-        if (dto.getStatus() != null) {
-            tracker.setStatus(dto.getStatus());
+
+        public List<com.dsip.backend.dto.DsipExecutionDto> getRecentExecutions(Integer trackerId, UUID userId,
+                        Integer limit) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                                                org.springframework.http.HttpStatus.NOT_FOUND, "Tracker not found"));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                                        "Unauthorized access to tracker");
+                }
+
+                List<com.dsip.backend.entity.DsipExecution> executions = dsipTrackerMapper.findExecutionsByTrackerId(
+                                trackerId,
+                                limit);
+
+                return executions.stream()
+                                .map(com.dsip.backend.dto.DsipExecutionDto::fromEntity)
+                                .toList();
         }
-
-        dsipTrackerMapper.updateTracker(tracker);
-    }
-
-    @Transactional
-    public void deleteTracker(UUID trackerId, UUID userId) {
-        DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                .orElseThrow(() -> new RuntimeException("Tracker not found"));
-
-        if (!tracker.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized access to tracker");
-        }
-
-        // Use the enum constant for status change
-        dsipTrackerMapper.updateTrackerStatus(trackerId, TrackerStatus.PAUSED.getValue());
-    }
-
-    @Transactional
-    public Integer toggleTrackerStatus(UUID trackerId, UUID userId) {
-        DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
-                .orElseThrow(() -> new RuntimeException("Tracker not found"));
-
-        if (!tracker.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized access to tracker");
-        }
-
-        Integer currentStatus = tracker.getStatus();
-        Integer newStatus = (currentStatus == TrackerStatus.ACTIVE.getValue())
-                ? TrackerStatus.PAUSED.getValue()
-                : TrackerStatus.ACTIVE.getValue();
-
-        dsipTrackerMapper.updateTrackerStatus(trackerId, newStatus);
-        return newStatus;
-    }
 }

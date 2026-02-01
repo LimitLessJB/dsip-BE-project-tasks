@@ -14,7 +14,7 @@ public class DsipTrackerValidator implements ConstraintValidator<ValidDsipTracke
 
         boolean isValid = true;
 
-        // Complex validation logic, for now dummy.
+        // TODO: ADD NECESSARY VALIDATION HERE, REMOVE THIS TEMP VALIDATION
         if (dto.getConvictionPeriodYears() != null && dto.getConvictionPeriodYears() % 2 != 0) {
             addViolation(context, "conviction_period_years", "Conviction period years must be an even number");
             isValid = false;
