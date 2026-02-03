@@ -21,10 +21,8 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: ${DB_POOL_MIN_IDLE:5}
-  sql:
-    init:
-      mode: always
 
+# MyBatis Configuration
   session:
     store-type: jdbc
     jdbc:
@@ -50,7 +48,6 @@ spring:
             user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo
             user-name-attribute: sub
 
-# MyBatis Configuration
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   type-aliases-package: com.dsip.backend
@@ -60,8 +57,6 @@ mybatis:
     default-fetch-size: 100
     default-statement-timeout: 30
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
-
-
 
 # Application-specific configuration
 app:
@@ -76,6 +71,16 @@ app:
 
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+
+  # Stock API Configuration
+  finnhub:
+    api-key: ${FINNHUB_API_KEY:your-finnhub-api-key}
+
+  upstox:
+    access-token: ${UPSTOX_ACCESS_TOKEN:your-upstox-access-token}
+
+  admin:
+    api-key: ${ADMIN_API_KEY}
 
 logging:
   level:
