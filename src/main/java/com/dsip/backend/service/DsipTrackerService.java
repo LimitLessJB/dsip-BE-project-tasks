@@ -343,6 +343,21 @@ public class DsipTrackerService {
                 dsipTrackerMapper.updateTracker(tracker);
         }
 
+        @org.springframework.transaction.annotation.Transactional
+        public void deleteTracker(Integer trackerId, UUID userId) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new TrackerNotFoundException(trackerId));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new UnauthorizedTrackerAccessException(trackerId, userId);
+                }
+
+                // Delete associated data first due to foreign key constraints
+                dsipTrackerMapper.deleteExecutionsByTrackerId(trackerId);
+                dsipTrackerMapper.deletePartitionsByTrackerId(trackerId);
+                dsipTrackerMapper.deleteTrackerById(trackerId);
+        }
+
         public List<com.dsip.backend.dto.DsipExecutionDto> getRecentExecutions(Integer trackerId, UUID userId,
                         Integer limit) {
                 DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)

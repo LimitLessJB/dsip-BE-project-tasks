@@ -70,4 +70,11 @@ public interface DsipTrackerMapper {
 
         List<com.dsip.backend.dto.TrackerDetailsDto.HistoryItem> findExecutionHistoryByTrackerId(
                         @Param("trackerId") Integer trackerId);
+
+        // Deletion Operations
+        int deleteExecutionsByTrackerId(@Param("trackerId") Integer trackerId);
+
+        int deletePartitionsByTrackerId(@Param("trackerId") Integer trackerId);
+
+        int deleteTrackerById(@Param("trackerId") Integer trackerId);
 }

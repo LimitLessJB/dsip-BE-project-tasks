@@ -96,4 +96,13 @@ public class DsipTrackerController {
                 trackerId, partitionIndex, user.getId());
         return ResponseEntity.ok(details);
     }
+
+    @DeleteMapping("/{trackerId}")
+    public ResponseEntity<Map<String, String>> deleteTracker(
+            @CurrentUser User user,
+            @PathVariable Integer trackerId) {
+
+        dsipTrackerService.deleteTracker(trackerId, user.getId());
+        return ResponseEntity.ok(Map.of("message", "Tracker deleted successfully"));
+    }
 }

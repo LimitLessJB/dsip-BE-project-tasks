@@ -278,4 +278,16 @@
         ORDER BY created_at ASC
     </select>
 
+    <delete id="deleteExecutionsByTrackerId">
+        DELETE FROM dsip_executions WHERE tracker_id = #{trackerId}
+    </delete>
+
+    <delete id="deletePartitionsByTrackerId">
+        DELETE FROM dsip_partitions WHERE tracker_id = #{trackerId}
+    </delete>
+
+    <delete id="deleteTrackerById">
+        DELETE FROM dsip_trackers WHERE tracker_id = #{trackerId}
+    </delete>
+
 </mapper>
