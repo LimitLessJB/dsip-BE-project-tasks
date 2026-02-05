@@ -313,6 +313,32 @@ public class DsipTrackerService {
                 if (dto.getStatus() != null) {
                         tracker.setStatus(dto.getStatus());
                 }
+                if (dto.getTotalCapitalPlanned() != null) {
+                        if (dto.getTotalCapitalPlanned() < tracker.getTotalCapitalPlanned()) {
+                                throw new com.dsip.backend.exception.InvalidCapitalUpdateException(
+                                                tracker.getTotalCapitalPlanned(),
+                                                dto.getTotalCapitalPlanned());
+                        }
+                        tracker.setTotalCapitalPlanned(dto.getTotalCapitalPlanned());
+                }
+                if (dto.getConvictionPeriodYears() != null) {
+                        if (dto.getConvictionPeriodYears() < tracker.getConvictionPeriodYears()) {
+                                throw new com.dsip.backend.exception.InvalidTrackerUpdateException(
+                                                "Conviction period years",
+                                                tracker.getConvictionPeriodYears(),
+                                                dto.getConvictionPeriodYears());
+                        }
+                        tracker.setConvictionPeriodYears(dto.getConvictionPeriodYears());
+                }
+                if (dto.getPartitionDays() != null) {
+                        if (dto.getPartitionDays() < tracker.getPartitionDays()) {
+                                throw new com.dsip.backend.exception.InvalidTrackerUpdateException(
+                                                "Partition days",
+                                                tracker.getPartitionDays(),
+                                                dto.getPartitionDays());
+                        }
+                        tracker.setPartitionDays(dto.getPartitionDays());
+                }
 
                 dsipTrackerMapper.updateTracker(tracker);
         }

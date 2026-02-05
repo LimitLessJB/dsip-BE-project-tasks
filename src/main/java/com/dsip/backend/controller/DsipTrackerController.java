@@ -54,13 +54,15 @@ public class DsipTrackerController {
     }
 
     @PutMapping("/{trackerId}")
-    public ResponseEntity<Map<String, String>> updateTracker(
+    public ResponseEntity<com.dsip.backend.dto.TrackerDetailsDto> updateTracker(
             @CurrentUser User user,
             @PathVariable Integer trackerId,
             @Valid @RequestBody DsipTrackerUpdateDto request) {
 
         dsipTrackerService.updateTracker(trackerId, user.getId(), request);
-        return ResponseEntity.ok(Map.of("status", "UPDATED"));
+        com.dsip.backend.dto.TrackerDetailsDto details = dsipTrackerService.getTrackerDetailsDto(
+                trackerId, user.getId());
+        return ResponseEntity.ok(details);
     }
 
     @PostMapping("/{trackerId}/execute")

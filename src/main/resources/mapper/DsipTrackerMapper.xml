@@ -143,7 +143,10 @@
         SET deployment_style = #{deploymentStyle},
             base_conviction_score = #{baseConvictionScore},
             active_partition_index = #{activePartitionIndex},
-            status = #{status}
+            status = #{status},
+            total_capital_planned = #{totalCapitalPlanned},
+            conviction_period_years = #{convictionPeriodYears},
+            partition_days = #{partitionDays}
         WHERE tracker_id = #{trackerId}
     </update>
 
