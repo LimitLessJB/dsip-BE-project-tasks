@@ -9,7 +9,6 @@ import com.dsip.backend.entity.DsipTracker;
 import com.dsip.backend.entity.Stock;
 import com.dsip.backend.enums.PartitionStatus;
 import com.dsip.backend.enums.TrackerStatus;
-import com.dsip.backend.exception.DuplicateTrackerException;
 import com.dsip.backend.exception.StockNotFoundException;
 import com.dsip.backend.exception.TrackerNotFoundException;
 import com.dsip.backend.exception.UnauthorizedTrackerAccessException;
@@ -37,14 +36,10 @@ public class DsipTrackerService {
     public DsipTrackerDto createTracker(UUID userId, DsipTrackerDto dto) {
         // Look up stock by symbol
         Stock stock = stockMapper.findByStockSymbol(dto.getStockSymbol())
-                .orElseThrow(() -> new StockNotFoundException("Stock with symbol '" + dto.getStockSymbol() + "' not found"));
+                .orElseThrow(
+                        () -> new StockNotFoundException("Stock with symbol '" + dto.getStockSymbol() + "' not found"));
 
         Integer stockId = stock.getId().intValue();
-
-        // Check for duplicate tracker
-        if (dsipTrackerMapper.existsByUserIdAndStockId(userId, stockId)) {
-            throw new DuplicateTrackerException(stockId);
-        }
 
         DsipTracker tracker = DsipTracker.builder()
                 .userId(userId)
@@ -60,7 +55,8 @@ public class DsipTrackerService {
                 .activePartitionIndex(1)
                 .totalCapitalInvestedSoFar(0)
                 .sharesHeldSoFar(0)
-                .isFractionalSharesAllowed(dto.getIsFractionalSharesAllowed() != null ? dto.getIsFractionalSharesAllowed() : false)
+                .isFractionalSharesAllowed(
+                        dto.getIsFractionalSharesAllowed() != null ? dto.getIsFractionalSharesAllowed() : false)
                 .createdAt(Instant.now())
                 .build();
 
@@ -86,11 +82,89 @@ public class DsipTrackerService {
         return DsipTrackerDto.fromEntity(tracker, stock.getStockSymbol());
     }
 
-    public List<DsipTrackerDto> getAllTrackers(UUID userId) {
-        List<DsipTracker> trackers = dsipTrackerMapper.findAllTrackersByUserId(userId, null);
-        return trackers.stream()
-                .map(this::toTrackerDto)
-                .toList();
+    public com.dsip.backend.dto.PortfolioResponseDto getAllTrackers(UUID userId) {
+        List<DsipTracker> trackers = dsipTrackerMapper.findAllTrackersWithStockByUserId(userId);
+
+        // Initialize aggregates
+        double totalMarketValue = 0.0;
+        int totalInvestedCapital = 0;
+        double dsipTotalMarketValue = 0.0;
+        int dsipTotalInvestedCapital = 0;
+
+        List<com.dsip.backend.dto.TrackerSummaryDto> trackerSummaries = new java.util.ArrayList<>();
+
+        for (DsipTracker tracker : trackers) {
+            Double currentPrice = tracker.getCurrentPrice();
+
+            // Skip trackers without price data
+            if (currentPrice == null || currentPrice == 0.0) {
+                currentPrice = 0.0;
+            }
+
+            // Calculate total shares and invested amounts
+            int totalShares = tracker.getSharesHeldSoFar() + tracker.getInitialSharesHeld();
+            int totalInvested = tracker.getTotalCapitalInvestedSoFar() + tracker.getInitialInvestedAmount();
+
+            // Calculate market values
+            double trackerMarketValue = currentPrice * totalShares;
+            double dsipMarketValue = currentPrice * tracker.getSharesHeldSoFar();
+
+            // Calculate profit percentages
+            Double netProfitPercentage = null;
+            Double dsipNetProfitPercentage = null;
+
+            if (totalInvested > 0) {
+                netProfitPercentage = ((trackerMarketValue - totalInvested) / totalInvested) * 100;
+            }
+
+            if (tracker.getTotalCapitalInvestedSoFar() > 0) {
+                dsipNetProfitPercentage = ((dsipMarketValue - tracker.getTotalCapitalInvestedSoFar())
+                        / tracker.getTotalCapitalInvestedSoFar()) * 100;
+            }
+
+            // Build tracker summary
+            com.dsip.backend.dto.TrackerSummaryDto summary = com.dsip.backend.dto.TrackerSummaryDto.builder()
+                    .id(tracker.getTrackerId())
+                    .symbol(tracker.getStockSymbol())
+                    .name(tracker.getStockName())
+                    .totalCapitalInvestedSoFar(tracker.getTotalCapitalInvestedSoFar())
+                    .totalCapitalPlanned(tracker.getTotalCapitalPlanned())
+                    .netProfitPercentage(netProfitPercentage)
+                    .dsipNetProfitPercentage(dsipNetProfitPercentage)
+                    .build();
+
+            trackerSummaries.add(summary);
+
+            // Aggregate portfolio metrics
+            totalMarketValue += trackerMarketValue;
+            totalInvestedCapital += totalInvested;
+            dsipTotalMarketValue += dsipMarketValue;
+            dsipTotalInvestedCapital += tracker.getTotalCapitalInvestedSoFar();
+        }
+
+        // Calculate portfolio-level profit percentages
+        Double netProfitPercentage = null;
+        Double dsipNetProfitPercentage = null;
+
+        if (totalInvestedCapital > 0) {
+            netProfitPercentage = ((totalMarketValue - totalInvestedCapital) / totalInvestedCapital) * 100;
+        }
+
+        if (dsipTotalInvestedCapital > 0) {
+            dsipNetProfitPercentage = ((dsipTotalMarketValue - dsipTotalInvestedCapital)
+                    / dsipTotalInvestedCapital) * 100;
+        }
+
+        // Build and return portfolio response
+        return com.dsip.backend.dto.PortfolioResponseDto.builder()
+                .totalMarketValue(totalMarketValue)
+                .totalInvestedCapital(totalInvestedCapital)
+                .netProfitPercentage(netProfitPercentage)
+                .dsipTotalMarketValue(dsipTotalMarketValue)
+                .dsipTotalInvestedCapital(dsipTotalInvestedCapital)
+                .dsipTotalNetProfitPercentage(dsipNetProfitPercentage)
+                .dsipTrackers(trackerSummaries)
+                .build();
     }
 
     public com.dsip.backend.dto.TrackerDetailsDto getTrackerDetailsDto(Integer trackerId, UUID userId) {
@@ -133,7 +207,8 @@ public class DsipTrackerService {
         dsipTrackerMapper.updateTracker(tracker);
     }
 
-    public List<com.dsip.backend.dto.DsipExecutionDto> getRecentExecutions(Integer trackerId, UUID userId, Integer limit) {
+    public List<com.dsip.backend.dto.DsipExecutionDto> getRecentExecutions(Integer trackerId, UUID userId,
+            Integer limit) {
         DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
                 .orElseThrow(() -> new TrackerNotFoundException(trackerId));
 

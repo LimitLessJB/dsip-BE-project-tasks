@@ -24,6 +24,30 @@
         <result property="createdAt" column="created_at"/>
     </resultMap>
 
+    <!-- Tracker with Stock Result Map -->
+    <resultMap id="TrackerWithStockResultMap" type="com.dsip.backend.entity.DsipTracker">
+        <id property="trackerId" column="tracker_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="stockId" column="stock_id"/>
+        <result property="convictionPeriodYears" column="conviction_period_years"/>
+        <result property="totalCapitalPlanned" column="total_capital_planned"/>
+        <result property="partitionDays" column="partition_days"/>
+        <result property="deploymentStyle" column="deployment_style"/>
+        <result property="baseConvictionScore" column="base_conviction_score"/>
+        <result property="initialInvestedAmount" column="initial_invested_amount"/>
+        <result property="initialSharesHeld" column="initial_shares_held"/>
+        <result property="status" column="status"/>
+        <result property="activePartitionIndex" column="active_partition_index"/>
+        <result property="totalCapitalInvestedSoFar" column="total_capital_invested_so_far"/>
+        <result property="sharesHeldSoFar" column="shares_held_so_far"/>
+        <result property="isFractionalSharesAllowed" column="is_fractional_shares_allowed"/>
+        <result property="createdAt" column="created_at"/>
+        <!-- Stock fields -->
+        <result property="stockSymbol" column="stock_symbol"/>
+        <result property="stockName" column="stock_name"/>
+        <result property="currentPrice" column="last_date_market_closing_price"/>
+    </resultMap>
+
     <!-- Partition Result Map -->
     <resultMap id="DsipPartitionResultMap" type="com.dsip.backend.entity.DsipPartition">
         <id property="partitionId" column="partition_id"/>
@@ -81,6 +105,33 @@
 
     <select id="findAllTrackersByUserId" resultMap="DsipTrackerResultMap">
         SELECT * FROM dsip_trackers WHERE user_id = #{userId} ORDER BY created_at DESC
+    </select>
+
+    <select id="findAllTrackersWithStockByUserId" resultMap="TrackerWithStockResultMap">
+        SELECT
+            t.tracker_id,
+            t.user_id,
+            t.stock_id,
+            t.conviction_period_years,
+            t.total_capital_planned,
+            t.partition_days,
+            t.deployment_style,
+            t.base_conviction_score,
+            t.initial_invested_amount,
+            t.initial_shares_held,
+            t.status,
+            t.active_partition_index,
+            t.total_capital_invested_so_far,
+            t.shares_held_so_far,
+            t.is_fractional_shares_allowed,
+            t.created_at,
+            s.stock_symbol,
+            s.stock_name,
+            s.last_date_market_closing_price
+        FROM dsip_trackers t
+        INNER JOIN stocks s ON t.stock_id = s.id
+        WHERE t.user_id = #{userId}
+        ORDER BY t.created_at DESC
     </select>
 
     <select id="existsByUserIdAndStockId" resultType="boolean">

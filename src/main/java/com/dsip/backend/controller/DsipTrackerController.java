@@ -36,11 +36,11 @@ public class DsipTrackerController {
     }
 
     @GetMapping
-    public ResponseEntity<List<DsipTrackerDto>> getAllTrackers(
+    public ResponseEntity<com.dsip.backend.dto.PortfolioResponseDto> getAllTrackers(
             @CurrentUser User user) {
 
-        List<DsipTrackerDto> trackers = dsipTrackerService.getAllTrackers(user.getId());
-        return ResponseEntity.ok(trackers);
+        com.dsip.backend.dto.PortfolioResponseDto portfolio = dsipTrackerService.getAllTrackers(user.getId());
+        return ResponseEntity.ok(portfolio);
     }
 
     @GetMapping("/{trackerId}")
