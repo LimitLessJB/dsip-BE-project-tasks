@@ -63,8 +63,7 @@ public class GlobalExceptionHandler {
                 "error", "Missing required parameter",
                 "message", String.format("Required parameter '%s' of type %s is missing",
                         ex.getParameterName(), ex.getParameterType()),
-                "timestamp", Instant.now().toString()
-        ));
+                "timestamp", Instant.now().toString()));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -84,8 +83,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", "Invalid parameter",
                 "message", message,
-                "timestamp", Instant.now().toString()
-        ));
+                "timestamp", Instant.now().toString()));
     }
 
     @ExceptionHandler(StockNotFoundException.class)
@@ -93,8 +91,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                 "error", "Stock not found",
                 "message", ex.getMessage(),
-                "timestamp", Instant.now().toString()
-        ));
+                "timestamp", Instant.now().toString()));
     }
 
     @ExceptionHandler(StockPriceFetchException.class)
@@ -103,8 +100,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
                 "error", "Unable to fetch stock price",
                 "message", ex.getMessage(),
-                "timestamp", Instant.now().toString()
-        ));
+                "timestamp", Instant.now().toString()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -206,6 +202,16 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
                 "error", "Partition already completed",
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()));
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResourceFoundException(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "error", "Not Found",
                 "message", ex.getMessage(),
                 "timestamp", Instant.now().toString()));
     }

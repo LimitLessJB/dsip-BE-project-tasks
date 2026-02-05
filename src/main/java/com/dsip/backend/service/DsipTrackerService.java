@@ -11,6 +11,7 @@ import com.dsip.backend.enums.PartitionStatus;
 import com.dsip.backend.enums.TrackerStatus;
 import com.dsip.backend.exception.StockNotFoundException;
 import com.dsip.backend.exception.TrackerNotFoundException;
+import com.dsip.backend.exception.PartitionNotFoundException;
 import com.dsip.backend.exception.UnauthorizedTrackerAccessException;
 import com.dsip.backend.model.PartitionPlan;
 
@@ -332,6 +333,39 @@ public class DsipTrackerService {
                 return executions.stream()
                                 .map(com.dsip.backend.dto.DsipExecutionDto::fromEntity)
                                 .toList();
+        }
+
+        public com.dsip.backend.dto.PartitionDetailsDto getPartitionDetails(Integer trackerId, Integer partitionIndex,
+                        UUID userId) {
+                DsipTracker tracker = dsipTrackerMapper.findTrackerById(trackerId)
+                                .orElseThrow(() -> new TrackerNotFoundException(trackerId));
+
+                if (!tracker.getUserId().equals(userId)) {
+                        throw new UnauthorizedTrackerAccessException(trackerId, userId);
+                }
+
+                DsipPartition partition = dsipTrackerMapper.findPartitionByTrackerIdAndIndex(trackerId, partitionIndex)
+                                .orElseThrow(() -> new PartitionNotFoundException(trackerId));
+
+                Double netProfitPercentage = 0.0;
+                if (partition.getCapitalInvestedSoFar() != null && partition.getCapitalInvestedSoFar() > 0) {
+                        com.dsip.backend.entity.Stock stock = stockMapper.findById(Long.valueOf(tracker.getStockId()))
+                                        .orElseThrow(() -> new StockNotFoundException(
+                                                        String.valueOf(tracker.getStockId())));
+
+                        double currentMarketValue = financialCalculator.calculateMarketValue(
+                                        stock.getLastDateMarketClosingPrice(),
+                                        partition.getNoOfSharesBought() != null ? partition.getNoOfSharesBought() : 0);
+                        netProfitPercentage = financialCalculator.calculateProfitPercentage(currentMarketValue,
+                                        partition.getCapitalInvestedSoFar());
+                }
+
+                return com.dsip.backend.dto.PartitionDetailsDto.builder()
+                                .capitalDeployed((double) partition.getCapitalInvestedSoFar())
+                                .netProfitPercentage(netProfitPercentage)
+                                .startDate(partition.getCreatedAt())
+                                .endDate(partition.getPartitionEndDate())
+                                .build();
         }
 
         private DsipTrackerDto toTrackerDto(DsipTracker tracker) {

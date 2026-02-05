@@ -172,7 +172,7 @@
             #{trackerId}, #{partitionIndex}, #{expectedPartitionDays},
             #{partitionCapitalAllocated}, #{capitalInvestedSoFar},
             #{noOfSharesBought}, #{successfulGrowthCount},
-            #{partitionEndDate, jdbcType=DATE}, #{status}, #{createdAt}
+            #{partitionEndDate}, #{status}, #{createdAt}
         )
     </insert>
 
@@ -214,6 +214,13 @@
         WHERE tracker_id = #{trackerId}
           AND status = 2 /* PartitionStatus.COMPLETED */
         ORDER BY partition_index ASC
+    </select>
+
+    <select id="findPartitionByTrackerIdAndIndex" resultMap="DsipPartitionResultMap">
+        SELECT *
+        FROM dsip_partitions
+        WHERE tracker_id = #{trackerId}
+          AND partition_index = #{partitionIndex}
     </select>
 
     <!-- Execution Operations -->

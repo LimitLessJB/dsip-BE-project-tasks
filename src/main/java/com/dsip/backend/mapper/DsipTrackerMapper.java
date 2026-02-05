@@ -7,7 +7,6 @@ import com.dsip.backend.entity.DsipTracker;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,9 +47,12 @@ public interface DsipTrackerMapper {
                         @Param("sharesBought") Integer sharesBought,
                         @Param("isGrowth") boolean isGrowth);
 
-        void closePartition(@Param("partitionId") Integer partitionId, @Param("endDate") LocalDate endDate);
+        void closePartition(@Param("partitionId") Integer partitionId, @Param("endDate") java.time.Instant endDate);
 
         List<DsipPartition> findCompletedPartitions(@Param("trackerId") Integer trackerId);
+
+        Optional<DsipPartition> findPartitionByTrackerIdAndIndex(@Param("trackerId") Integer trackerId,
+                        @Param("partitionIndex") Integer partitionIndex);
 
         // Execution Operations
         int insertExecution(DsipExecution execution);

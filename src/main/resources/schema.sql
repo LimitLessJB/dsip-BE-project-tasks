@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS dsip_partitions (
     capital_invested_so_far INTEGER NOT NULL DEFAULT 0,
     no_of_shares_bought INTEGER NOT NULL DEFAULT 0,
     successful_growth_count SMALLINT NOT NULL DEFAULT 0,
-    partition_end_date DATE,
+    partition_end_date TIMESTAMP WITH TIME ZONE,
     status SMALLINT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );

@@ -45,12 +45,13 @@ public class FinancialCalculator {
         return bd.doubleValue();
     }
 
-    public int calculateDaysBetween(Instant start, LocalDate end) {
+    public int calculateDaysBetween(Instant start, Instant end) {
         if (start == null || end == null) {
             return 0; // Or throw exception based on requirement
         }
         LocalDate startDate = start.atZone(ZoneId.systemDefault()).toLocalDate();
-        long calendarDays = ChronoUnit.DAYS.between(startDate, end);
+        LocalDate endDate = end.atZone(ZoneId.systemDefault()).toLocalDate();
+        long calendarDays = ChronoUnit.DAYS.between(startDate, endDate);
         return (int) (calendarDays * dsipProperties.getTradingDaysPerYear() / DAYS_IN_YEAR);
     }
 

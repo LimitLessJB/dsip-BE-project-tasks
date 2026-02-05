@@ -83,4 +83,15 @@ public class DsipTrackerController {
                 user.getId(), limit);
         return ResponseEntity.ok(executions);
     }
+
+    @GetMapping("/{trackerId}/partitions/{partitionIndex}")
+    public ResponseEntity<com.dsip.backend.dto.PartitionDetailsDto> getPartitionDetails(
+            @CurrentUser User user,
+            @PathVariable Integer trackerId,
+            @PathVariable Integer partitionIndex) {
+
+        com.dsip.backend.dto.PartitionDetailsDto details = dsipTrackerService.getPartitionDetails(
+                trackerId, partitionIndex, user.getId());
+        return ResponseEntity.ok(details);
+    }
 }
