@@ -1,0 +1,37 @@
+{
+    "id": "uuid",                            tracker id
+    "symbol": "NFLX",                        // Exchange symbol
+    "name": "Netflix Inc",                   // Company name
+
+    "conviction_period_years": 2,            get from table directly
+    "total_capital_allocated": 50000,        get from table directly
+    "total_capital_planned": 10,             get from table directly
+    "partition_days": 2,                     get from table directly
+    "deployment_style": "MODERATE",          get from table directly
+    "base_conviction_score": 85,             get from table directly
+
+    "total_capital_deployed": 12500,         get from table directly
+    "current_total_value": 1043.25,          get from table directly
+    "net_profit_percentage": 0,              
+
+    "dsip_total_market_value": 0,            // DSIP market value
+    "dsip_total_invested_capital": 0,         // DSIP invested capital
+    "dsip_total_net_profit_percentage": 0,   // DSIP net profit %
+
+    "current_cycle": 10,                     // Current partition index
+    "total_cycles": 20,                      // Total partitions - only a rough estimate
+
+    "history": [
+      {
+        "date": "2026-01-15T10:30:00Z",       // Execution date
+        "executed_amount": 2500,             // Amount invested
+        "executed_price": 1020.5              // Execution price
+      }
+    ],
+
+    "live_investment_cycle": {
+      "capital_deployed": 0,                 // Capital deployed in current cycle
+      "partition_progress": 0,               // % completion of cycle
+      "net_profit_percentage": 0             // Profit % for current cycle
+    }
+  },

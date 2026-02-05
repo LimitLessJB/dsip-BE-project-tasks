@@ -27,6 +27,9 @@ public class TrackerSummaryDto {
     @JsonProperty("net_profit_percentage")
     private Double netProfitPercentage;
 
+    @JsonProperty("dsip_total_capital_invested_so_far")
+    private Integer dsipTotalInvestedCapital;
+
     @JsonProperty("dsip_net_profit_percentage")
     private Double dsipNetProfitPercentage;
 }

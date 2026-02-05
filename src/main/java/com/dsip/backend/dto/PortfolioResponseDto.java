@@ -17,7 +17,7 @@ public class PortfolioResponseDto {
     @JsonProperty("total_market_value")
     private Double totalMarketValue;
 
-    @JsonProperty("total_invested_capital")
+    @JsonProperty("total_capital_invested_so_far")
     private Integer totalInvestedCapital;
 
     @JsonProperty("net_profit_percentage")
@@ -26,7 +26,7 @@ public class PortfolioResponseDto {
     @JsonProperty("dsip_total_market_value")
     private Double dsipTotalMarketValue;
 
-    @JsonProperty("dsip_total_invested_capital")
+    @JsonProperty("dsip_total_capital_invested_so_far")
     private Integer dsipTotalInvestedCapital;
 
     @JsonProperty("dsip_total_net_profit_percentage")

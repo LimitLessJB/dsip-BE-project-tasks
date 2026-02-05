@@ -208,8 +208,8 @@
         WHERE partition_id = #{partitionId}
     </update>
 
-    <select id="findPartitionLengths" resultType="java.lang.Integer">
-        SELECT expected_partition_days
+    <select id="findCompletedPartitions" resultMap="DsipPartitionResultMap">
+        SELECT *
         FROM dsip_partitions
         WHERE tracker_id = #{trackerId}
           AND status = 2 /* PartitionStatus.COMPLETED */
@@ -233,6 +233,30 @@
 
     <select id="findExecutionsByTrackerId" resultMap="DsipExecutionResultMap">
         SELECT * FROM dsip_executions
+        WHERE tracker_id = #{trackerId}
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findTrackerDetailsById" resultMap="TrackerWithStockResultMap">
+        SELECT
+            t.tracker_id, t.user_id, t.stock_id, t.conviction_period_years,
+            t.total_capital_planned, t.partition_days, t.deployment_style,
+            t.base_conviction_score, t.initial_invested_amount, t.initial_shares_held,
+            t.status, t.active_partition_index, t.total_capital_invested_so_far,
+            t.shares_held_so_far, t.is_fractional_shares_allowed, t.created_at,
+            s.stock_symbol, s.stock_name, s.last_date_market_closing_price
+        FROM dsip_trackers t
+        JOIN stocks s ON t.stock_id = s.id
+        WHERE t.tracker_id = #{trackerId} AND t.user_id = #{userId}
+    </select>
+
+    <select id="findExecutionHistoryByTrackerId" resultType="com.dsip.backend.dto.TrackerDetailsDto$HistoryItem">
+        SELECT
+            created_at as date,
+            executed_amount as executedAmount,
+            execution_price as executedPrice
+        FROM dsip_executions
         WHERE tracker_id = #{trackerId}
         ORDER BY created_at DESC
         LIMIT #{limit}

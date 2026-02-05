@@ -50,7 +50,7 @@ public interface DsipTrackerMapper {
 
         void closePartition(@Param("partitionId") Integer partitionId, @Param("endDate") LocalDate endDate);
 
-        List<Integer> findPartitionLengths(@Param("trackerId") Integer trackerId);
+        List<DsipPartition> findCompletedPartitions(@Param("trackerId") Integer trackerId);
 
         // Execution Operations
         int insertExecution(DsipExecution execution);
@@ -58,5 +58,14 @@ public interface DsipTrackerMapper {
         List<DsipExecution> findExecutionsByTrackerId(@Param("trackerId") Integer trackerId,
                         @Param("limit") Integer limit);
 
+        List<com.dsip.backend.dto.TrackerDetailsDto.HistoryItem> findExecutionHistoryByTrackerId(
+                        @Param("trackerId") Integer trackerId, @Param("limit") Integer limit);
+
         List<DsipExecution> findExecutionsByPartitionId(@Param("partitionId") Integer partitionId);
+
+        // Tracker Details DTO support
+        DsipTracker findTrackerDetailsById(@Param("trackerId") Integer trackerId, @Param("userId") UUID userId);
+
+        List<com.dsip.backend.dto.TrackerDetailsDto.HistoryItem> findExecutionHistoryByTrackerId(
+                        @Param("trackerId") Integer trackerId);
 }
