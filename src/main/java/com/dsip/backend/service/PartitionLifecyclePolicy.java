@@ -22,7 +22,6 @@ public class PartitionLifecyclePolicy {
         double partitionProgress = financialCalculator.calculatePartitionProgressPercentage(partition, marketPrice);
         double timeProgress = financialCalculator.calculateTimeProgressPercentage(partition);
         double capitalProgress = financialCalculator.calculateCapitalProgressPercentage(partition);
-        double growthPersistence = financialCalculator.calculateGrowthPresistencePercentage(partition);
         double cumulativeReturn = financialCalculator.cumulativeReturnPercentage(
                 partition.getNoOfSharesBought(),
                 partition.getCapitalInvestedSoFar(),
@@ -33,7 +32,7 @@ public class PartitionLifecyclePolicy {
             return PartitionEndDecision.end(EndReason.SUCCESS);
 
         if (isKillSwitchStagnation(timeProgress, cumulativeReturn)
-                || isKillSwitchPoorGrowth(capitalProgress, growthPersistence)) {
+                || isKillSwitchPoorGrowth(capitalProgress, partitionProgress)) {
             return PartitionEndDecision.end(EndReason.KILL_SWITCH);
         }
 
@@ -51,8 +50,8 @@ public class PartitionLifecyclePolicy {
         return partitionProgress >= 80 && (timeProgress >= 100 || capitalProgress >= 90);
     }
 
-    private boolean isKillSwitchPoorGrowth(double capitalProgress, double growthPersistence) {
-        return capitalProgress >= 80 && growthPersistence <= 20;
+    private boolean isKillSwitchPoorGrowth(double capitalProgress, double partionProgress) {
+        return capitalProgress >= 80 && partionProgress <= 20;
     }
 
     private boolean isKillSwitchStagnation(double timeProgress, double cumulativeReturn) {

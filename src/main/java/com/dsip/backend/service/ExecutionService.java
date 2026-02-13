@@ -60,10 +60,6 @@ public class ExecutionService {
                 List<com.dsip.backend.dto.TrackerDetailsDto.HistoryItem> recentExecutions = dsipTrackerMapper
                                 .findExecutionHistoryByTrackerId(trackerId, 1);
 
-                Double lastExecutionPrice = 0.0;
-                if (!recentExecutions.isEmpty()) {
-                        lastExecutionPrice = recentExecutions.get(0).getExecutedPrice();
-                }
 
                 double latestMarketPrice = dsipTrackerService.getLatestMarketPrice(trackerId);
 
@@ -81,7 +77,7 @@ public class ExecutionService {
                 dsipTrackerMapper.insertExecution(execution);
 
                 // Apply execution to partition (in-memory)
-                applyExecutionToPartition(activePartition, dto, lastExecutionPrice, latestMarketPrice);
+                applyExecutionToPartition(activePartition, dto, latestMarketPrice);
                 // Apply execution to tracker (in-memory)
                 applyExecutionToTracker(tracker, dto);
 
@@ -142,7 +138,7 @@ public class ExecutionService {
          * DOES NOT UPDATE DB
          */
         private void applyExecutionToPartition(DsipPartition partition, DsipExecutionRequestDto dto,
-                        Double lastExecutionPrice, Double marketPrice) {
+                        Double marketPrice) {
                 Double sharesBought = financialCalculator.calculateSharesBought(dto.getExecutedAmount(),
                                 dto.getExecutionPrice());
 
