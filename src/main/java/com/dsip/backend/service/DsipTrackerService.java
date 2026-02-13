@@ -497,14 +497,9 @@ public class DsipTrackerService {
                         }
 
                         List<DsipPartition> completed = dsipTrackerMapper.findCompletedPartitions(trackerId);
-                        List<Integer> pastPartitionLengths = completed.stream()
-                                        .map(p -> financialCalculator.calculateDaysBetween(p.getCreatedAt(),
-                                                        p.getPartitionEndDate()))
-                                        .filter(d -> d > 0)
-                                        .collect(java.util.stream.Collectors.toList());
 
                         PartitionPlan plan = allocationPolicy.createPlan(tracker, nextPartitionIndex,
-                                        pastPartitionLengths);
+                                        completed);
 
                         DsipPartition nextPartition = DsipPartition.builder()
                                         .trackerId(trackerId)

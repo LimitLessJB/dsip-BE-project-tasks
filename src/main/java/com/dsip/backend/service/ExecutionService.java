@@ -56,11 +56,6 @@ public class ExecutionService {
                                         .build();
                 }
 
-                // 3. Get Last Execution Price (before inserting current one)
-                List<com.dsip.backend.dto.TrackerDetailsDto.HistoryItem> recentExecutions = dsipTrackerMapper
-                                .findExecutionHistoryByTrackerId(trackerId, 1);
-
-
                 double latestMarketPrice = dsipTrackerService.getLatestMarketPrice(trackerId);
 
                 // 4. Insert Execution
@@ -92,14 +87,9 @@ public class ExecutionService {
                         if (decision.getReason().toPartitionStatus() == PartitionStatus.COMPLETED) {
                                 int nextPartitionIndex = activePartition.getPartitionIndex() + 1;
                                 List<DsipPartition> completed = dsipTrackerMapper.findCompletedPartitions(trackerId);
-                                List<Integer> pastPartitionLengths = completed.stream()
-                                                .map(p -> financialCalculator.calculateDaysBetween(p.getCreatedAt(),
-                                                                p.getPartitionEndDate()))
-                                                .filter(d -> d > 0)
-                                                .collect(java.util.stream.Collectors.toList());
 
                                 PartitionPlan plan = allocationPolicy.createPlan(tracker, nextPartitionIndex,
-                                                pastPartitionLengths);
+                                                completed);
 
                                 DsipPartition nextPartition = DsipPartition.builder()
                                                 .trackerId(trackerId)
