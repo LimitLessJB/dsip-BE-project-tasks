@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "dsip-postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "dsip",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

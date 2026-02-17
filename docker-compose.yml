@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   app:
@@ -9,7 +9,7 @@ services:
     ports:
       - "8080:8080"
       - "5005:5005" # JVM debug port
-      
+
     volumes:
       - ./data:/app/data/historical
 
@@ -44,8 +44,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       OAUTH2_REDIRECT_URI: http://localhost:8080/login/oauth2/code/google
 
-      # OAuth2 Redirects
-      OAUTH2_SUCCESS_REDIRECT_URL: http://localhost:3000/home
+      # OAuth2 Redirect URLs
+      OAUTH2_SUCCESS_REDIRECT_URL: http://localhost:3000/auth/callback
       OAUTH2_FAILURE_REDIRECT_URL: http://localhost:3000/auth/error
       OAUTH2_WHITELIST_FAILURE_REDIRECT_URL: http://localhost:3000/auth/unauthorized
 
@@ -113,16 +113,33 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -d dsip" ]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dsip"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - dsip-network
 
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: dsip-pgadmin
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: postgres@dsipengine.com
+      PGADMIN_DEFAULT_PASSWORD: postgres
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      - postgres
+    networks:
+      - dsip-network
+
 volumes:
   postgres-data:
-
+  pgadmin-data:
 
 networks:
   dsip-network:
