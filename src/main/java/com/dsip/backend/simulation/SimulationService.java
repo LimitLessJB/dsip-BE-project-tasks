@@ -143,16 +143,21 @@ public class SimulationService {
                         tracker.getSharesHeldSoFar() + sharesAcquired);
             }
 
-            // Check growth day (using close prices)
-            double cumulativeReturnPct = calculationEngine.calculateCumulativeReturnPct(
-                    currentPartition, currentPrice);
+            // Check growth day - use previousClose as reference to match actual ExecutionService logic
+            // Actual: executionPrice > marketPrice(prevClose) && cumReturn(prevClose) > 0
+            double cumulativeReturnPctAtRef = calculationEngine.calculateCumulativeReturnPct(
+                    currentPartition, previousClose);
             boolean isGrowthDay = calculationEngine.isSuccessfulGrowthDay(
-                    currentPrice, previousClose, cumulativeReturnPct);
+                    executionPrice, previousClose, cumulativeReturnPctAtRef);
 
             if (isGrowthDay) {
                 currentPartition.setSuccessfulGrowthCount(
                         currentPartition.getSuccessfulGrowthCount() + 1);
             }
+
+            // Cumulative return at current price for reporting
+            double cumulativeReturnPct = calculationEngine.calculateCumulativeReturnPct(
+                    currentPartition, currentPrice);
 
             // Update negative deviation stats
             if (executedAmount > 0) {
@@ -365,16 +370,21 @@ public class SimulationService {
                         tracker.getSharesHeldSoFar() + sharesAcquired);
             }
 
-            // Check growth day
-            double cumulativeReturnPct = calculationEngine.calculateCumulativeReturnPct(
-                    currentPartition, currentPrice);
+            // Check growth day - use previousPrice as reference to match actual ExecutionService logic
+            // Actual: executionPrice > marketPrice(prevClose) && cumReturn(prevClose) > 0
+            double cumulativeReturnPctAtRef = calculationEngine.calculateCumulativeReturnPct(
+                    currentPartition, previousPrice);
             boolean isGrowthDay = calculationEngine.isSuccessfulGrowthDay(
-                    currentPrice, previousPrice, cumulativeReturnPct);
+                    executionPrice, previousPrice, cumulativeReturnPctAtRef);
 
             if (isGrowthDay) {
                 currentPartition.setSuccessfulGrowthCount(
                         currentPartition.getSuccessfulGrowthCount() + 1);
             }
+
+            // Cumulative return at current price for reporting
+            double cumulativeReturnPct = calculationEngine.calculateCumulativeReturnPct(
+                    currentPartition, currentPrice);
 
             // Update negative deviation stats
             if (executedAmount > 0) {
