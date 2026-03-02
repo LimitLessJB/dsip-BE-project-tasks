@@ -55,9 +55,7 @@ CREATE TABLE IF NOT EXISTS stocks (
     listed_exchange VARCHAR(10) NOT NULL CHECK (
         listed_exchange IN ('US', 'NSE', 'BSE')
     ),
-    stock_type SMALLINT NOT NULL DEFAULT 2 CHECK (
-        stock_type IN (1, 2, 3, 4)
-    ), -- 1=PENNY, 2=MIDCAP, 3=LARGECAP, 4=ETF
+    stock_type SMALLINT NOT NULL DEFAULT 2 CHECK (stock_type IN (1, 2, 3, 4)), -- 1=PENNY, 2=MIDCAP, 3=LARGECAP, 4=ETF
     last_date_market_closing_price DOUBLE PRECISION, -- Previous day's closing price (used for lock-in calculations)
     last_updated_date TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT stocks_symbol_unique UNIQUE (stock_symbol)
@@ -71,6 +69,7 @@ CREATE TABLE IF NOT EXISTS dsip_trackers (
     tracker_id SERIAL PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users (id),
     stock_id BIGINT NOT NULL REFERENCES stocks (id),
+    display_name VARCHAR(255),
     conviction_period_years DOUBLE PRECISION NOT NULL,
     total_capital_planned DOUBLE PRECISION NOT NULL,
     partition_days SMALLINT NOT NULL,

@@ -31,6 +31,10 @@ public class DsipTrackerDto {
     @JsonProperty("stock_symbol")
     private String stockSymbol;
 
+    @JsonProperty("display_name")
+    @jakarta.validation.constraints.Size(max = 255, message = "Display name cannot exceed 255 characters")
+    private String displayName;
+
     private TrackerStatus status;
 
     @JsonProperty("active_partition_index")

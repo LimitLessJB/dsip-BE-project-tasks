@@ -1,5 +1,6 @@
 package com.dsip.backend.dto;
 
+import com.dsip.backend.enums.TrackerStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,6 +14,9 @@ import lombok.NoArgsConstructor;
 public class TrackerSummaryDto {
 
     private Integer id;
+
+    @JsonProperty("display_name")
+    private String displayName;
 
     private String symbol;
 
@@ -32,4 +36,7 @@ public class TrackerSummaryDto {
 
     @JsonProperty("dsip_net_profit_percentage")
     private Double dsipNetProfitPercentage;
+
+    @JsonProperty("status")
+    private TrackerStatus status;
 }

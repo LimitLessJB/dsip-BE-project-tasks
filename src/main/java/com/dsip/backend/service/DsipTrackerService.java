@@ -52,6 +52,9 @@ public class DsipTrackerService {
                 DsipTracker tracker = DsipTracker.builder()
                                 .userId(userId)
                                 .stockId(stockId)
+                                .displayName((dto.getDisplayName() != null && !dto.getDisplayName().trim().isEmpty())
+                                                ? dto.getDisplayName()
+                                                : stock.getStockName())
                                 .convictionPeriodYears(dto.getConvictionPeriodYears())
                                 .totalCapitalPlanned(dto.getTotalCapitalPlanned())
                                 .partitionDays(dto.getPartitionDays())
@@ -151,6 +154,10 @@ public class DsipTrackerService {
                         com.dsip.backend.dto.TrackerSummaryDto summary = com.dsip.backend.dto.TrackerSummaryDto
                                         .builder()
                                         .id(tracker.getTrackerId())
+                                        .displayName(tracker.getDisplayName() != null
+                                                        && !tracker.getDisplayName().trim().isEmpty()
+                                                                        ? tracker.getDisplayName()
+                                                                        : tracker.getStockName())
                                         .symbol(tracker.getStockSymbol())
                                         .name(tracker.getStockName())
                                         .totalCapitalInvestedSoFar(totalInvested)
@@ -158,6 +165,7 @@ public class DsipTrackerService {
                                         .netProfitPercentage(netProfitPercentage)
                                         .dsipTotalInvestedCapital(tracker.getTotalCapitalInvestedSoFar())
                                         .dsipNetProfitPercentage(dsipNetProfitPercentage)
+                                        .status(TrackerStatus.fromValue(tracker.getStatus()))
                                         .build();
 
                         trackerSummaries.add(summary);
@@ -178,11 +186,11 @@ public class DsipTrackerService {
                 // Build and return portfolio response
                 return com.dsip.backend.dto.PortfolioResponseDto.builder()
                                 .totalMarketValue(financialCalculator.round(totalMarketValue, 3))
-                                .totalInvestedCapital(financialCalculator.round(totalInvestedCapital,3))
-                                .netProfitPercentage(financialCalculator.round(netProfitPercentage,2))
+                                .totalInvestedCapital(financialCalculator.round(totalInvestedCapital, 3))
+                                .netProfitPercentage(financialCalculator.round(netProfitPercentage, 2))
                                 .dsipTotalMarketValue(financialCalculator.round(dsipTotalMarketValue, 3))
-                                .dsipTotalInvestedCapital(financialCalculator.round(dsipTotalInvestedCapital,2))
-                                .dsipTotalNetProfitPercentage(financialCalculator.round(dsipNetProfitPercentage,2))
+                                .dsipTotalInvestedCapital(financialCalculator.round(dsipTotalInvestedCapital, 2))
+                                .dsipTotalNetProfitPercentage(financialCalculator.round(dsipNetProfitPercentage, 2))
                                 .dsipTrackers(trackerSummaries)
                                 .build();
         }
@@ -201,8 +209,8 @@ public class DsipTrackerService {
 
                 double totalShares = tracker.getSharesHeldSoFar() + tracker.getInitialSharesHeld();
                 double totalInvested = tracker.getTotalCapitalInvestedSoFar() + tracker.getInitialInvestedAmount();
-                double currentAvg = totalInvested/totalShares ;
-                double dsipCurrentAvg = tracker.getTotalCapitalInvestedSoFar()/tracker.getSharesHeldSoFar() ;
+                double currentAvg = totalInvested / totalShares;
+                double dsipCurrentAvg = tracker.getTotalCapitalInvestedSoFar() / tracker.getSharesHeldSoFar();
                 double currentTotalValue = financialCalculator.calculateMarketValue(currentPrice, totalShares);
                 Double netProfitPercentage = financialCalculator.calculateProfitPercentage(currentTotalValue,
                                 totalInvested);
@@ -297,6 +305,10 @@ public class DsipTrackerService {
 
                 return com.dsip.backend.dto.TrackerDetailsDto.builder()
                                 .id(tracker.getTrackerId())
+                                .displayName(tracker.getDisplayName() != null
+                                                && !tracker.getDisplayName().trim().isEmpty()
+                                                                ? tracker.getDisplayName()
+                                                                : tracker.getStockName())
                                 .symbol(tracker.getStockSymbol())
                                 .name(tracker.getStockName())
                                 .convictionPeriodYears(tracker.getConvictionPeriodYears())
@@ -309,15 +321,15 @@ public class DsipTrackerService {
                                 .baseConvictionScore(tracker.getBaseConvictionScore())
                                 .status(TrackerStatus.fromValue(tracker.getStatus()))
 
-                                .totalCapitalInvestedSoFar(financialCalculator.round(totalInvested,3))
-                                .currentTotalValue(financialCalculator.round(currentTotalValue,3))
-                                .netProfitPercentage(financialCalculator.round(netProfitPercentage,2))
-                                .currentMarketPrice(financialCalculator.round(currentPrice,2))
-                                .currentAvg(financialCalculator.round(currentAvg,2))
-                                .dsipTotalMarketValue(financialCalculator.round(dsipTotalMarketValue,3))
-                                .dsipTotalInvestedCapitalSoFar(financialCalculator.round(dsipTotalInvestedCapital,3))
-                                .dsipNetProfitPercentage(financialCalculator.round(dsipTotalNetProfitPercentage,2))
-                                .dsipCurrentAvg(financialCalculator.round(dsipCurrentAvg,2))
+                                .totalCapitalInvestedSoFar(financialCalculator.round(totalInvested, 3))
+                                .currentTotalValue(financialCalculator.round(currentTotalValue, 3))
+                                .netProfitPercentage(financialCalculator.round(netProfitPercentage, 2))
+                                .currentMarketPrice(financialCalculator.round(currentPrice, 2))
+                                .currentAvg(financialCalculator.round(currentAvg, 2))
+                                .dsipTotalMarketValue(financialCalculator.round(dsipTotalMarketValue, 3))
+                                .dsipTotalInvestedCapitalSoFar(financialCalculator.round(dsipTotalInvestedCapital, 3))
+                                .dsipNetProfitPercentage(financialCalculator.round(dsipTotalNetProfitPercentage, 2))
+                                .dsipCurrentAvg(financialCalculator.round(dsipCurrentAvg, 2))
                                 .activePartitionIndex(tracker.getActivePartitionIndex())
                                 .totalCycles(totalCycles)
                                 .history(history)
@@ -334,6 +346,17 @@ public class DsipTrackerService {
                         throw new UnauthorizedTrackerAccessException(trackerId, userId);
                 }
 
+                if (dto.getDisplayName() != null) {
+                        if (dto.getDisplayName().trim().isEmpty()) {
+                                com.dsip.backend.entity.Stock stock = stockMapper
+                                                .findById(Long.valueOf(tracker.getStockId()))
+                                                .orElseThrow(() -> new StockNotFoundException(
+                                                                String.valueOf(tracker.getStockId())));
+                                tracker.setDisplayName(stock.getStockName());
+                        } else {
+                                tracker.setDisplayName(dto.getDisplayName());
+                        }
+                }
                 if (dto.getDeploymentStyle() != null) {
                         tracker.setDeploymentStyle(dto.getDeploymentStyle().getValue());
                 }

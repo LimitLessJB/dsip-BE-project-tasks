@@ -18,6 +18,8 @@ public class DsipTracker {
 
     private Integer stockId;
 
+    private String displayName;
+
     private Double convictionPeriodYears;
     private Double totalCapitalPlanned;
 

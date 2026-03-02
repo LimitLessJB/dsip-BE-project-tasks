@@ -21,6 +21,9 @@ public class TrackerDetailsDto {
     private String symbol;
     private String name;
 
+    @JsonProperty("display_name")
+    private String displayName;
+
     @JsonProperty("conviction_period_years")
     private Double convictionPeriodYears;
 
@@ -28,10 +31,10 @@ public class TrackerDetailsDto {
     private Double totalCapitalPlanned;
 
     @JsonProperty("initial_shares_held")
-    private Double initialSharesHeld ;
+    private Double initialSharesHeld;
 
     @JsonProperty("initial_invested_amount")
-    private Double initialInvestedAmount ;
+    private Double initialInvestedAmount;
 
     @JsonProperty("partition_months")
     private Integer partitionMonths;
@@ -56,10 +59,10 @@ public class TrackerDetailsDto {
     private Double netProfitPercentage;
 
     @JsonProperty("current_market_price")
-    private Double currentMarketPrice ;
+    private Double currentMarketPrice;
 
     @JsonProperty("current_avg")
-    private Double currentAvg ;
+    private Double currentAvg;
 
     // DSIP Specific Performance (Excludes Initials)
     @JsonProperty("dsip_total_market_value")
@@ -69,7 +72,7 @@ public class TrackerDetailsDto {
     private Double dsipTotalInvestedCapitalSoFar;
 
     @JsonProperty("dsip_current_avg")
-    private Double dsipCurrentAvg ;
+    private Double dsipCurrentAvg;
 
     @JsonProperty("dsip_net_profit_percentage")
     private Double dsipNetProfitPercentage;

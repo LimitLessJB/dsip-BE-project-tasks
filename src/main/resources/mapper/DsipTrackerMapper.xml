@@ -9,6 +9,7 @@
         <id property="trackerId" column="tracker_id"/>
         <result property="userId" column="user_id"/>
         <result property="stockId" column="stock_id"/>
+        <result property="displayName" column="display_name"/>
         <result property="convictionPeriodYears" column="conviction_period_years"/>
         <result property="totalCapitalPlanned" column="total_capital_planned"/>
         <result property="partitionDays" column="partition_days"/>
@@ -29,6 +30,7 @@
         <id property="trackerId" column="tracker_id"/>
         <result property="userId" column="user_id"/>
         <result property="stockId" column="stock_id"/>
+        <result property="displayName" column="display_name"/>
         <result property="convictionPeriodYears" column="conviction_period_years"/>
         <result property="totalCapitalPlanned" column="total_capital_planned"/>
         <result property="partitionDays" column="partition_days"/>
@@ -82,13 +84,13 @@
     <!-- Tracker Operations -->
     <insert id="insertTracker" parameterType="com.dsip.backend.entity.DsipTracker" useGeneratedKeys="true" keyProperty="trackerId" keyColumn="tracker_id">
         INSERT INTO dsip_trackers (
-            user_id, stock_id, conviction_period_years, total_capital_planned,
+            user_id, stock_id, display_name, conviction_period_years, total_capital_planned,
             partition_days, deployment_style, base_conviction_score,
             initial_invested_amount, initial_shares_held, status, active_partition_index,
             total_capital_invested_so_far, shares_held_so_far, is_fractional_shares_allowed,
             created_at
         ) VALUES (
-            #{userId}, #{stockId}, #{convictionPeriodYears}, #{totalCapitalPlanned},
+            #{userId}, #{stockId}, #{displayName}, #{convictionPeriodYears}, #{totalCapitalPlanned},
             #{partitionDays}, #{deploymentStyle}, #{baseConvictionScore},
             #{initialInvestedAmount}, #{initialSharesHeld}, #{status}, #{activePartitionIndex},
             #{totalCapitalInvestedSoFar}, #{sharesHeldSoFar}, #{isFractionalSharesAllowed},
@@ -98,7 +100,7 @@
 
     <select id="findTrackerById" resultMap="DsipTrackerResultMap">
         SELECT
-            tracker_id, user_id, stock_id, conviction_period_years,
+            tracker_id, user_id, stock_id, display_name, conviction_period_years,
             total_capital_planned, partition_days, deployment_style,
             base_conviction_score, initial_invested_amount, initial_shares_held,
             status, active_partition_index, total_capital_invested_so_far,
@@ -116,6 +118,7 @@
             t.tracker_id,
             t.user_id,
             t.stock_id,
+            t.display_name,
             t.conviction_period_years,
             t.total_capital_planned,
             t.partition_days,
@@ -146,6 +149,7 @@
     <update id="updateTracker" parameterType="com.dsip.backend.entity.DsipTracker">
         UPDATE dsip_trackers
         SET deployment_style = #{deploymentStyle},
+            display_name = #{displayName},
             base_conviction_score = #{baseConvictionScore},
             active_partition_index = #{activePartitionIndex},
             status = #{status},
@@ -257,7 +261,7 @@
 
     <select id="findTrackerDetailsById" resultMap="TrackerWithStockResultMap">
         SELECT
-            t.tracker_id, t.user_id, t.stock_id, t.conviction_period_years,
+            t.tracker_id, t.user_id, t.stock_id, t.display_name, t.conviction_period_years,
             t.total_capital_planned, t.partition_days, t.deployment_style,
             t.base_conviction_score, t.initial_invested_amount, t.initial_shares_held,
             t.status, t.active_partition_index, t.total_capital_invested_so_far,
