@@ -126,6 +126,7 @@ public class DsipTrackerDto {
                 .sharesHeldSoFar(tracker.getSharesHeldSoFar())
                 .isFractionalSharesAllowed(tracker.getIsFractionalSharesAllowed())
                 .createdAt(tracker.getCreatedAt())
+                .displayName(tracker.getDisplayName())
                 .build();
     }
 }
