@@ -1,0 +1,1 @@
+ALTER TABLE dsip_trackers ADD COLUMN display_name VARCHAR(255);
