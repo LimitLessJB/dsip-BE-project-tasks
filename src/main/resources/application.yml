@@ -25,7 +25,7 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
-    baseline-version: 3
+    baseline-version: 0
 
 # MyBatis Configuration
   session:
