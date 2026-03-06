@@ -8,20 +8,19 @@ services:
     container_name: dsip-backend
     ports:
       - "8080:8080"
-      - "5005:5005"   # JVM debug port
+      - "5005:5005" # JVM debug port
 
     environment:
       # Server
       SERVER_PORT: 8080
 
       JAVA_TOOL_OPTIONS: >
-          -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
-
+        -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
 
       # Cookie Configuration
       COOKIE_NAME: ${COOKIE_NAME:-DSIP_SESSION}
       COOKIE_HTTP_ONLY: ${COOKIE_HTTP_ONLY:-true}
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}  # Set to true in production with HTTPS
+      COOKIE_SECURE: ${COOKIE_SECURE:-false} # Set to true in production with HTTPS
       COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
 
       # Database
@@ -109,9 +108,8 @@ services:
       POSTGRES_PASSWORD: postgres
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d dsip"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d dsip" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -120,6 +118,7 @@ services:
 
 volumes:
   postgres-data:
+
 
 networks:
   dsip-network:

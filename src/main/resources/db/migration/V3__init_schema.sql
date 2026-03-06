@@ -69,7 +69,6 @@ CREATE TABLE IF NOT EXISTS dsip_trackers (
     tracker_id SERIAL PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users (id),
     stock_id BIGINT NOT NULL REFERENCES stocks (id),
-    display_name VARCHAR(255),
     conviction_period_years DOUBLE PRECISION NOT NULL,
     total_capital_planned DOUBLE PRECISION NOT NULL,
     partition_days SMALLINT NOT NULL,
