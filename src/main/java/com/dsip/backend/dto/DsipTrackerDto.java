@@ -60,10 +60,36 @@ public class DsipTrackerDto {
     @Min(value = 0, message = "Initial shares held cannot be negative")
     private Double initialSharesHeld = 0.0;
 
+    // Internal field (stored in DB as years)
     @JsonProperty("conviction_period_years")
-    @NotNull(message = "Conviction period years is required")
-    @Min(value = 1, message = "Conviction period must be at least 1 year")
     private Double convictionPeriodYears;
+
+    // API field (exposed as months)
+    @JsonProperty("conviction_period_months")
+    private Integer convictionPeriodMonths;
+
+    // Conversion: months → years when setting
+    public void setConvictionPeriodMonths(Integer months) {
+        this.convictionPeriodMonths = months;
+        if (months != null) {
+            this.convictionPeriodYears = months / 12.0;
+        }
+    }
+
+    public void setConvictionPeriodYears(Double years) {
+        this.convictionPeriodYears = years;
+        if (years != null) {
+            this.convictionPeriodMonths = (int) Math.round(years * 12);
+        }
+    }
+
+    // Conversion: years → months when getting (for response)
+    public Integer getConvictionPeriodMonths() {
+        if (this.convictionPeriodMonths == null && this.convictionPeriodYears != null) {
+            this.convictionPeriodMonths = (int) Math.round(this.convictionPeriodYears * 12);
+        }
+        return this.convictionPeriodMonths;
+    }
 
     @JsonProperty("total_capital_planned")
     @NotNull(message = "Total capital planned is required")
@@ -76,8 +102,6 @@ public class DsipTrackerDto {
 
     // API field (exposed as months)
     @JsonProperty("partition_months")
-    @NotNull(message = "Partition months is required")
-    @Min(value = 1, message = "Partition months must be at least 1")
     private Integer partitionMonths;
 
     // Conversion: months to days when setting partitionMonths
@@ -107,12 +131,11 @@ public class DsipTrackerDto {
     private java.time.Instant createdAt;
 
     public static DsipTrackerDto fromEntity(com.dsip.backend.entity.DsipTracker tracker, String stockSymbol) {
-        return DsipTrackerDto.builder()
+        DsipTrackerDto dto = DsipTrackerDto.builder()
                 .trackerId(tracker.getTrackerId())
                 .userId(tracker.getUserId())
                 .stockId(tracker.getStockId())
                 .stockSymbol(stockSymbol)
-                .convictionPeriodYears(tracker.getConvictionPeriodYears())
                 .totalCapitalPlanned(tracker.getTotalCapitalPlanned())
                 .partitionDays(tracker.getPartitionDays())
                 .partitionMonths(tracker.getPartitionDays() / DsipConstants.TRADING_DAYS_PER_MONTH)
@@ -128,5 +151,10 @@ public class DsipTrackerDto {
                 .createdAt(tracker.getCreatedAt())
                 .displayName(tracker.getDisplayName())
                 .build();
+        // Populate conviction months from years (triggers setter-based conversion)
+        if (tracker.getConvictionPeriodYears() != null) {
+            dto.setConvictionPeriodMonths((int) Math.round(tracker.getConvictionPeriodYears() * 12));
+        }
+        return dto;
     }
 }

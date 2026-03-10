@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -597,44 +598,122 @@ public class DsipCalculationEngine {
      * @return allocated capital for this partition
      */
     public double calculatePartitionAllocation(DsipTracker tracker, int partitionIndex) {
-        int convictionDays = (int) (tracker.getConvictionPeriodYears() * dsipProperties.getTradingDaysPerYear());
-        int partitionCycleLength = tracker.getPartitionDays();
+        if (partitionIndex < 1) {
+            throw new IllegalArgumentException("partitionIndex must be >= 1");
+        }
 
-        if (partitionCycleLength == 0) {
+        // validate as defensive check for direct CalculationEngine use
+        if (tracker == null) {
+            throw new IllegalArgumentException("Tracker cannot be null");
+        }
+        if (tracker.getTotalCapitalPlanned() == null || tracker.getTotalCapitalPlanned() <= 0) {
+            throw new IllegalArgumentException("Budget must be greater than 0");
+        }
+        if (tracker.getConvictionPeriodYears() == null || tracker.getConvictionPeriodYears() <= 0) {
+            throw new IllegalArgumentException("Conviction months must be greater than 0");
+        }
+        if (tracker.getPartitionDays() == null || tracker.getPartitionDays() <= 0) {
+            throw new IllegalArgumentException("Partition length must be greater than 0");
+        }
+        double convictionDays = tracker.getConvictionPeriodYears() * dsipProperties.getTradingDaysPerYear();
+        if (tracker.getPartitionDays() > convictionDays) {
+            throw new IllegalArgumentException("Partition length cannot exceed conviction period");
+        }
+        try {
+            DeploymentStyle.fromValue(tracker.getDeploymentStyle());
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Strategy must be valid", ex);
+        }
+
+        int totalPartitions = calculateTotalPartitions(tracker);
+        int phaseCount = Math.max(1, dsipProperties.getPhaseCount());
+
+        if (totalPartitions <= 0) {
             return 0.0;
         }
 
-        int expectedPartitions = convictionDays / partitionCycleLength;
-        if (expectedPartitions == 0) {
-            expectedPartitions = 1;
+        partitionIndex = Math.min(partitionIndex, totalPartitions);
+
+        int[] partitionsInPhase = new int[phaseCount];
+        for (int i = 0; i < totalPartitions; i++) {
+            partitionsInPhase[i % phaseCount]++;
         }
 
-        int partitionsPerPhase = Math.max(1, expectedPartitions / dsipProperties.getPhaseCount());
+        int phaseIndex = (partitionIndex - 1) % phaseCount;
+        int slotsInPhase = Math.max(1, partitionsInPhase[phaseIndex]);
 
-        // Determine current phase (0-indexed)
-        int phaseIndex = (partitionIndex - 1) / partitionsPerPhase;
-        phaseIndex = Math.min(phaseIndex, dsipProperties.getPhaseCount() - 1);
-
-        // Get phase weight from load factor
         DeploymentStyle style = DeploymentStyle.fromValue(tracker.getDeploymentStyle());
         List<Double> phaseWeights = dsipProperties.getLoadFactor().getByDeploymentStyle(style);
+        if (phaseWeights == null || phaseWeights.size() <= phaseIndex) {
+            phaseWeights = new ArrayList<>();
+            for (int i = 0; i < phaseCount; i++) {
+                phaseWeights.add(1.0 / phaseCount);
+            }
+        }
+
         double phaseWeight = phaseWeights.get(phaseIndex);
+        double totalCapital = tracker.getTotalCapitalPlanned() != null ? tracker.getTotalCapitalPlanned() : 0.0;
 
-        // Calculate remaining partitions in this phase
-        int partitionIndexInPhase = (partitionIndex - 1) % partitionsPerPhase;
-        int remainingInPhase = partitionsPerPhase - partitionIndexInPhase;
+        double investedSoFar = tracker.getTotalCapitalInvestedSoFar() != null ? tracker.getTotalCapitalInvestedSoFar() : 0.0;
+        double remainingCapital = Math.max(0.0, totalCapital - investedSoFar);
 
-        // Calculate remaining capital
-        double totalDeployed = tracker.getTotalCapitalInvestedSoFar() != null
-                ? tracker.getTotalCapitalInvestedSoFar()
-                : 0.0;
-        double remainingCapital = tracker.getTotalCapitalPlanned() - totalDeployed;
+        // Build partition weights using the same logic as policy to avoid mismatch.
+        List<Double> plannedAllocations = new ArrayList<>();
+        for (int i = 1; i <= totalPartitions; i++) {
+            int pIdx = (i - 1) % phaseCount;
+            int pSlots = Math.max(1, partitionsInPhase[pIdx]);
+            double pWeight = pIdx < phaseWeights.size() ? phaseWeights.get(pIdx) : 1.0 / phaseCount;
+            plannedAllocations.add(financialCalculator.round((totalCapital * pWeight) / pSlots, 2));
+        }
 
-        if (remainingCapital <= 0 || remainingInPhase <= 0) {
+        // Rounding correction to exactly allocate totalCapital
+        double plannedTotal = plannedAllocations.stream().mapToDouble(Double::doubleValue).sum();
+        double drift = financialCalculator.round(totalCapital - plannedTotal, 2);
+        if (!plannedAllocations.isEmpty()) {
+            int lastIdx = plannedAllocations.size() - 1;
+            plannedAllocations.set(lastIdx,
+                    financialCalculator.round(plannedAllocations.get(lastIdx) + drift, 2));
+        }
+
+        double currentPlanned = plannedAllocations.get(Math.min(partitionIndex, plannedAllocations.size()) - 1);
+
+        if (remainingCapital <= 0.0) {
             return 0.0;
         }
 
-        return (remainingCapital * phaseWeight) / remainingInPhase;
+        // Last partition should use full remaining capital to avoid trailing residue.
+        if (partitionIndex >= totalPartitions) {
+            return financialCalculator.round(remainingCapital, 2);
+        }
+
+        double remainingPlannedSum = 0.0;
+        for (int i = partitionIndex - 1; i < plannedAllocations.size(); i++) {
+            remainingPlannedSum += plannedAllocations.get(i);
+        }
+
+        if (remainingPlannedSum <= 0.0) {
+            return financialCalculator.round(currentPlanned, 2);
+        }
+
+        // Scale this partition allocation to remaining capital while preserving phase ratios
+        double scaled = remainingCapital * (currentPlanned / remainingPlannedSum);
+        return financialCalculator.round(scaled, 2);
+    }
+
+    private int calculateTotalPartitions(DsipTracker tracker) {
+        if (tracker.getConvictionPeriodYears() == null || tracker.getConvictionPeriodYears() <= 0.0
+                || tracker.getPartitionDays() == null || tracker.getPartitionDays() <= 0) {
+            return 1;
+        }
+
+        double convictionMonths = tracker.getConvictionPeriodYears() * 12.0;
+        double partitionLengthMonths = (tracker.getPartitionDays() / (double) dsipProperties.getTradingDaysPerYear()) * 12.0;
+
+        if (partitionLengthMonths <= 0.0) {
+            return 1;
+        }
+
+        return (int) Math.max(1, Math.round(convictionMonths / partitionLengthMonths));
     }
 
     // ========== GROWTH DAY EVALUATION ==========
